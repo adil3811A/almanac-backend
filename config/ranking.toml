@@ -1,0 +1,75 @@
+# Every number that shapes the list. Edit and run the build again; no code changes.
+
+[sources]
+# meta_ai is written but off: ai.meta.com/robots.txt says automated collection
+# needs Meta's written permission. Add "meta_ai" here to turn it on.
+enabled = ["openai", "anthropic", "google_ai", "deepmind", "huggingface", "hackernews", "hf_papers"]
+
+[collect]
+window_hours = 48
+request_timeout_seconds = 30
+retries = 2
+# One article page matters less than a whole source, so give up on it sooner.
+article_timeout_seconds = 8
+article_retries = 1
+
+[hackernews]
+min_points = 10
+# Discussion posts, not news.
+skip_title_prefixes = ["Ask HN", "Tell HN", "Show HN", "Warn HN", "Launch HN"]
+# Reddit, X, Instagram and YouTube are left out, including when Hacker News links to them.
+skip_domains = ["twitter.com", "x.com", "reddit.com", "instagram.com", "youtube.com", "youtu.be"]
+# A post counts as AI news if its title matches one of these whole words, or its link is on an AI domain.
+# Case matters for the first list ("AI" yes, "air" no), not for the second.
+keywords_exact = ["AI", "A.I.", "AGI", "LLM", "LLMs", "GPT", "RLHF", "RAG", "MCP", "GLM", "Opus", "Sonnet", "Haiku", "Fable", "Gemini", "Codex", "Copilot", "Grok", "Llama", "Gemma", "Mistral", "Kimi", "Phi"]
+keywords = ["openai", "anthropic", "claude", "chatgpt", "deepmind", "deepseek", "qwen", "hugging face", "huggingface", "perplexity", "midjourney", "stable diffusion", "machine learning", "deep learning", "neural network", "neural networks", "language model", "language models", "artificial intelligence", "chatbot", "chatbots", "agentic", "open weights", "open-weights", "reinforcement learning", "vllm", "llama.cpp", "ollama"]
+ai_domains = ["openai.com", "anthropic.com", "claude.com", "deepmind.google", "ai.meta.com", "huggingface.co", "mistral.ai", "deepseek.com", "x.ai"]
+
+[hf_papers]
+min_points = 15
+
+[merge]
+window_hours = 48
+# Share of meaningful title words two stories must have in common (0 to 1).
+title_similarity = 0.7
+min_title_words = 4
+
+[rank]
+# (log(1 + points + 2 x comments) + growth + official boost) x decay
+comment_weight = 2.0
+half_life_hours = 18.0
+growth_weight = 0.5
+growth_window_hours = 6.0
+max_stories = 50
+min_score = 1.0
+
+# Points and comments are multiplied by this before the formula. Papers count for less:
+# their readers upvote many every day, and few of them are news to most people.
+[rank.point_scale]
+hackernews = 1.0
+hf_papers = 0.25
+
+[rank.official_boost]
+openai = 4.0
+anthropic = 4.0
+google_ai = 3.5
+deepmind = 4.0
+meta_ai = 4.0
+huggingface = 2.5
+
+[writing]
+daily_cap_usd = 1.00
+# Prices of the chosen model, in US dollars per million tokens. The cap depends on
+# these, so the real writer refuses to start while they are 0.
+input_usd_per_million = 0.0
+output_usd_per_million = 0.0
+max_output_tokens = 2000
+max_source_chars = 12000
+# Source text shorter than this gets a summary only.
+thin_source_chars = 700
+# This many words in a row shared with the source counts as copying.
+max_copied_words = 12
+
+[health]
+stale_after_hours = 7
+source_quiet_after_hours = 12

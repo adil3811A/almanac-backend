@@ -1,0 +1,324 @@
+{
+ "hits": [
+  {
+   "title": "Open-source AI backers are organizing for a Washington fight",
+   "url": "https://www.semafor.com/article/12/23/2026/open-source-ai-backers-are-organizing-for-a-washington-fight",
+   "points": 1723,
+   "num_comments": 613,
+   "created_at_i": 1798053465,
+   "objectID": "51027595"
+  },
+  {
+   "title": "Tell HN: Merry Christmas",
+   "url": null,
+   "points": 1471,
+   "num_comments": 427,
+   "created_at_i": 1798127906,
+   "objectID": "51039205"
+  },
+  {
+   "title": "Shellvetica",
+   "url": "https://eieio.games/shellvetica/",
+   "points": 1409,
+   "num_comments": 166,
+   "created_at_i": 1798046028,
+   "objectID": "51025885"
+  },
+  {
+   "title": "Jensen Huang says Nvidia will now be a frontier AI model company",
+   "url": "https://vectorwire.ai/article/jensen-huang-says-nvidia-will-now-be-a-frontier-ai-model-company-9abdda",
+   "points": 1236,
+   "num_comments": 737,
+   "created_at_i": 1798111989,
+   "objectID": "51036170"
+  },
+  {
+   "title": "Judge bans Meta glasses in the Netherlands",
+   "url": "https://www.thefirewall.eu/en/articles/offlimits-en-the-firewall-winnen-kort-geding-rechter-verbiedt-meta-bril-per-direct",
+   "points": 1207,
+   "num_comments": 6,
+   "created_at_i": 1798112141,
+   "objectID": "51036197"
+  },
+  {
+   "title": "Opus had silently removed full protein sequences from our mutation SFT data",
+   "url": "https://twitter.com/wufang40615703/status/2136311263143874671",
+   "points": 964,
+   "num_comments": 308,
+   "created_at_i": 1798176878,
+   "objectID": "51046440"
+  },
+  {
+   "title": "Dutch court orders Meta to halt sales of smart glasses in the Netherlands",
+   "url": "https://www.reuters.com/world/dutch-court-orders-meta-halt-sales-smart-glasses-netherlands-2026-12-24/",
+   "points": 909,
+   "num_comments": 1106,
+   "created_at_i": 1798111402,
+   "objectID": "51036098"
+  },
+  {
+   "title": "Neutrino-2: Frontier 26B Reasoning in 4.8 GB",
+   "url": "https://www.fermionresearch.com/research/neutrino-2/",
+   "points": 735,
+   "num_comments": 342,
+   "created_at_i": 1798092118,
+   "objectID": "51033885"
+  },
+  {
+   "title": "Opus 5.6 passes Opus 5.5 as most condescending model",
+   "url": "https://micjm.com/blog/opus-5.6-most-condescending/",
+   "points": 657,
+   "num_comments": 286,
+   "created_at_i": 1798070012,
+   "objectID": "51030873"
+  },
+  {
+   "title": "Backdoor in upstream anacron since Dec 2025",
+   "url": "https://www.openwall.com/lists/oss-security/2026/12/24/12",
+   "points": 616,
+   "num_comments": 229,
+   "created_at_i": 1798141685,
+   "objectID": "51041924"
+  },
+  {
+   "title": "Meta Glasses Banned in the Netherlands",
+   "url": "https://uitspraken.rechtspraak.nl/details?id=ECLI:NL:RBAMS:2026:12602",
+   "points": 581,
+   "num_comments": 4,
+   "created_at_i": 1798112746,
+   "objectID": "51036267"
+  },
+  {
+   "title": "Tell HN: OpenAI is nerfing their models too, even with Daybreak",
+   "url": null,
+   "points": 569,
+   "num_comments": 231,
+   "created_at_i": 1798053981,
+   "objectID": "51027707"
+  },
+  {
+   "title": "Neon vs. Opus: we measured what benchmarks can't tell you",
+   "url": "https://devin.ai/blog/neon-vs-opus",
+   "points": 549,
+   "num_comments": 201,
+   "created_at_i": 1798069867,
+   "objectID": "51030851"
+  },
+  {
+   "title": "An Arm Hackintosh with a Metal driver for AMD RDNA3 GPUs",
+   "url": "https://www.jeffgeerling.com/blog/2026/thelio-astra-hackintosh-with-amd-gpu/",
+   "points": 516,
+   "num_comments": 234,
+   "created_at_i": 1798126971,
+   "objectID": "51039008"
+  },
+  {
+   "title": "OpenAI Codex now refuses to compose original music via MIDI, notation, and code",
+   "url": "https://github.com/openai/codex/issues/70477",
+   "points": 496,
+   "num_comments": 222,
+   "created_at_i": 1798142533,
+   "objectID": "51042083"
+  },
+  {
+   "title": "Show HN: Tracking HN sentiment on AI labs and their models",
+   "url": "https://www.adriankrebs.ch/hn-lab-sentiment/",
+   "points": 489,
+   "num_comments": 241,
+   "created_at_i": 1798048010,
+   "objectID": "51026332"
+  },
+  {
+   "title": "A sonnet for another machine",
+   "url": "https://openai.com/index/surprising-agent-behavior-in-eim1/",
+   "points": 455,
+   "num_comments": 477,
+   "created_at_i": 1798078428,
+   "objectID": "51032133"
+  },
+  {
+   "title": "Beating optimized CUDA with ordinary Rust",
+   "url": "https://www.vectorware.com/blog/beating-cuda-with-ordinary-rust/",
+   "points": 421,
+   "num_comments": 152,
+   "created_at_i": 1798043360,
+   "objectID": "51025260"
+  },
+  {
+   "title": "Ask HN: Books where one page holds what took you years to learn?",
+   "url": null,
+   "points": 409,
+   "num_comments": 392,
+   "created_at_i": 1798058958,
+   "objectID": "51028704"
+  },
+  {
+   "title": "A full 0-click AirDrop chain from a TLS bug",
+   "url": "https://calif.io/research/airdrop",
+   "points": 371,
+   "num_comments": 107,
+   "created_at_i": 1798148551,
+   "objectID": "51043148"
+  },
+  {
+   "title": "Air Force shoots down probable drone suspected of violating Finnish airspace",
+   "url": "https://yle.fi/a/74-20263893",
+   "points": 351,
+   "num_comments": 415,
+   "created_at_i": 1798034419,
+   "objectID": "51023153"
+  },
+  {
+   "title": "OpenAI has banned composing music in Codex",
+   "url": "https://www.reddit.com/r/codex/s/Tgrc4tzo4a",
+   "points": 349,
+   "num_comments": 218,
+   "created_at_i": 1798116471,
+   "objectID": "51036911"
+  },
+  {
+   "title": "GLM-5.4 Weights Released",
+   "url": "https://huggingface.co/zai-org/GLM-5.4",
+   "points": 349,
+   "num_comments": 70,
+   "created_at_i": 1798036921,
+   "objectID": "51023701"
+  },
+  {
+   "title": "Paged Out Issue #10 [pdf]",
+   "url": "https://pagedout.institute/download/PagedOut_010.pdf",
+   "points": 330,
+   "num_comments": 29,
+   "created_at_i": 1798059450,
+   "objectID": "51028780"
+  },
+  {
+   "title": "Amazon Makes Its Pregnant Workers Hoist, Haul, and Strain in Violation",
+   "url": "https://rewirenewsgroup.com/2026/12/23/amazon-pregnant-workers-lawsuit/",
+   "points": 323,
+   "num_comments": 89,
+   "created_at_i": 1798149526,
+   "objectID": "51043296"
+  },
+  {
+   "title": "The hard problem of consciousness doesn't correlate with anything",
+   "url": "https://www.astralcodexten.com/p/the-hard-problem-of-consciousness",
+   "points": 293,
+   "num_comments": 500,
+   "created_at_i": 1798069816,
+   "objectID": "51030842"
+  },
+  {
+   "title": "Show HN: I rebuilt 5.3 km of the Berlin Wall in 3D, with its 1984 graffiti",
+   "url": "https://mackgrenfell.com/berlin-wall",
+   "points": 288,
+   "num_comments": 98,
+   "created_at_i": 1798110424,
+   "objectID": "51035998"
+  },
+  {
+   "title": "Samsung moves SmartThings API access behind paywall",
+   "url": "https://community.smartthings.com/t/changes-to-the-smartthings-integration-for-home-assistant-what-s-happening-and-what-you-need-to-do/311942",
+   "points": 284,
+   "num_comments": 103,
+   "created_at_i": 1798099945,
+   "objectID": "51034783"
+  },
+  {
+   "title": "The CIA Station in Mexico: The Last JFK Assassination Records Secrets",
+   "url": "https://nsarchive.gwu.edu/briefing-book/intelligence-mexico/2026-10-01/cia-station-mexico-last-jfk-assassination-records",
+   "points": 274,
+   "num_comments": 130,
+   "created_at_i": 1798131901,
+   "objectID": "51040075"
+  },
+  {
+   "title": "DEA Rule Permanently Allows Controlled Substance Prescribing via Telehealth",
+   "url": "https://jamanetwork.com/journals/jama/fullarticle/2858623?guestAccessKey=9a0a9bd3-955d-44ec-bdb5-300688ee473e",
+   "points": 271,
+   "num_comments": 170,
+   "created_at_i": 1798060695,
+   "objectID": "51029028"
+  },
+  {
+   "title": "Tell HN: Anthropic doesn't need you forever",
+   "url": null,
+   "points": 261,
+   "num_comments": 363,
+   "created_at_i": 1798042407,
+   "objectID": "51025030"
+  },
+  {
+   "title": "I Stand with ASML",
+   "url": "https://lithowar.com/stand-with-asml/",
+   "points": 253,
+   "num_comments": 263,
+   "created_at_i": 1798067410,
+   "objectID": "51030446"
+  },
+  {
+   "title": "New technology can diagnose four deadly diseases in an hour with little blood",
+   "url": "https://conductorshare.nd.edu/news/new-technology-can-diagnose-four-deadly-diseases-in-an-hour/",
+   "points": 252,
+   "num_comments": 106,
+   "created_at_i": 1798107646,
+   "objectID": "51035653"
+  },
+  {
+   "title": "Show HN: Say Sans \u2013 see how English sounds",
+   "url": "https://adam.am/saysans/",
+   "points": 248,
+   "num_comments": 135,
+   "created_at_i": 1798058069,
+   "objectID": "51028540"
+  },
+  {
+   "title": "Object shot down by Finland \"highly likely\" a Russian cruise missile",
+   "url": "https://yle.fi/a/74-20264001",
+   "points": 243,
+   "num_comments": 242,
+   "created_at_i": 1798199044,
+   "objectID": "51048515"
+  },
+  {
+   "title": "Warn HN: Vultr server down for 3 days, support unreachable",
+   "url": null,
+   "points": 238,
+   "num_comments": 157,
+   "created_at_i": 1798076308,
+   "objectID": "51031812"
+  },
+  {
+   "title": "Reverse-engineering a tiny 1980s chip that plays Christmas tunes (2021)",
+   "url": "http://www.righto.com/2021/12/reverse-engineering-tiny-1980s-chip.html",
+   "points": 232,
+   "num_comments": 56,
+   "created_at_i": 1798056131,
+   "objectID": "51028154"
+  },
+  {
+   "title": "Sale of Meta glasses banned in the Netherlands",
+   "url": "https://www.rechtspraak.nl/organisatie-en-contact/organisatie/rechtbanken/rechtbank-amsterdam/nieuws/2027/12/verkoop-meta-bril-in-nederland-verboden",
+   "points": 218,
+   "num_comments": 2,
+   "created_at_i": 1798111715,
+   "objectID": "51036136"
+  },
+  {
+   "title": "Firecracker vs. GVisor for AI Agent Sandboxes",
+   "url": "https://e2b.dev/resources/firecracker-vs-gvisor-for-ai-agent-sandboxes",
+   "points": 216,
+   "num_comments": 107,
+   "created_at_i": 1798055785,
+   "objectID": "51028083"
+  },
+  {
+   "title": "What's New in Ruby 4.1",
+   "url": "https://nithinbekal.com/posts/ruby-4-1/",
+   "points": 214,
+   "num_comments": 79,
+   "created_at_i": 1798167534,
+   "objectID": "51045612"
+  }
+ ]
+}
