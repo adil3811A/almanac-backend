@@ -38,7 +38,7 @@ def merge(conn: sqlite3.Connection, config: Config, now: datetime) -> None:
     items = conn.execute(
         """SELECT * FROM raw_items WHERE published_at >= ?
            AND id NOT IN (SELECT raw_item_id FROM story_items)""",
-        (to_iso(now - timedelta(hours=config.collect.window_hours)),)).fetchall()
+        (to_iso(now - timedelta(hours=config.collect.official_window_hours)),)).fetchall()
     # Official sources first, so they become the main item of the story.
     items.sort(key=lambda i: (not SOURCES[i["source"]].OFFICIAL, -i["points"]))
 
@@ -46,7 +46,7 @@ def merge(conn: sqlite3.Connection, config: Config, now: datetime) -> None:
     known = [(r["story_id"], url_key(r["url"]), r["title"], from_iso(r["published_at"])) for r in conn.execute(
         """SELECT si.story_id, r.url, r.title, r.published_at FROM story_items si
            JOIN raw_items r ON r.id = si.raw_item_id WHERE r.published_at >= ?""",
-        (to_iso(now - timedelta(hours=config.collect.window_hours) - window),))]
+        (to_iso(now - timedelta(hours=config.collect.official_window_hours) - window),))]
 
     with db.transaction(conn):
         for item in items:
@@ -77,5 +77,5 @@ def _promote(conn: sqlite3.Connection, story_id: int, item: sqlite3.Row) -> None
         return
     conn.execute(
         """UPDATE stories SET main_item_id = ?, canonical_url = ?, source_name = ?, title = ?,
-               published_at = ?, status = 'new', is_sample = 0 WHERE id = ?""",
+               published_at = ?, status = 'new', is_sample = 0, label = NULL, claim_checked_to = 0 WHERE id = ?""",
         (item["id"], item["url"], source_label(item), item["title"], item["published_at"], story_id))

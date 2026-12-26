@@ -1,6 +1,6 @@
 """Secrets and paths come from .env; tunable numbers come from config/ranking.toml."""
 import tomllib
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="ALMANAC_", env_file=ROOT / ".env", extra="ignore")
 
     db_path: Path = Path("data/almanac.db")
+    backup_dir: Path | None = None  # empty means a "backups" folder next to the database
+    backups_kept: int = Field(default=7, gt=0)
     ranking_path: Path = Path("config/ranking.toml")
     timezone: str = "Asia/Kolkata"
     llm_provider: str = "fake"
@@ -21,7 +23,11 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr = SecretStr("")
 
     def resolve(self, path: Path) -> Path:
+        path = path.expanduser()
         return path if path.is_absolute() else ROOT / path
+
+    def backup_folder(self) -> Path:
+        return self.resolve(self.backup_dir or self.db_path.parent / "backups")
 
     def day(self, now: datetime) -> str:
         """The edition day, in the configured time zone."""
@@ -39,6 +45,8 @@ class SourcesConfig(Section):
 
 class CollectConfig(Section):
     window_hours: float = Field(gt=0)
+    official_window_hours: float = Field(gt=0)
+    never_read_domains: list[str]
     request_timeout_seconds: float = Field(gt=0)
     retries: int = Field(ge=0)
     article_timeout_seconds: float = Field(gt=0)
@@ -58,6 +66,23 @@ class PapersConfig(Section):
     min_points: int
 
 
+class ModelsConfig(Section):
+    min_likes: int
+    skip_words: list[str]
+
+
+class LabelsConfig(Section):
+    model: str
+    input_usd_per_million: float = Field(ge=0)
+    output_usd_per_million: float = Field(ge=0)
+    candidates: int = Field(gt=0)
+    batch_size: int = Field(gt=0)
+    extract_chars: int = Field(gt=0)
+    max_output_tokens: int = Field(gt=0)
+    keep: list[str]
+    trusted_news: list[str]
+
+
 class MergeConfig(Section):
     window_hours: float
     title_similarity: float = Field(gt=0, le=1)
@@ -67,18 +92,26 @@ class MergeConfig(Section):
 class RankConfig(Section):
     comment_weight: float
     half_life_hours: float = Field(gt=0)
+    official_half_life_hours: float = Field(gt=0)
     growth_weight: float
     growth_window_hours: float
     max_stories: int = Field(gt=0)
     min_score: float
+    papers_top: int
+    max_papers_in_top: int
     point_scale: dict[str, float]
     official_boost: dict[str, float]
+    official_domains: list[str]
+    official_domain_boost: float
 
 
 class WritingConfig(Section):
     daily_cap_usd: float = Field(ge=0)
     input_usd_per_million: float = Field(ge=0)
     output_usd_per_million: float = Field(ge=0)
+    new_prices_from: date | None = None
+    new_input_usd_per_million: float = Field(default=0, ge=0)
+    new_output_usd_per_million: float = Field(default=0, ge=0)
     max_output_tokens: int
     max_source_chars: int
     thin_source_chars: int
@@ -95,6 +128,8 @@ class Config(Section):
     collect: CollectConfig
     hackernews: HackerNewsConfig
     hf_papers: PapersConfig
+    hf_models: ModelsConfig
+    labels: LabelsConfig
     merge: MergeConfig
     rank: RankConfig
     writing: WritingConfig

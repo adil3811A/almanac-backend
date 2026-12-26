@@ -3,10 +3,14 @@
 [sources]
 # meta_ai is written but off: ai.meta.com/robots.txt says automated collection
 # needs Meta's written permission. Add "meta_ai" here to turn it on.
-enabled = ["openai", "anthropic", "google_ai", "deepmind", "huggingface", "hackernews", "hf_papers"]
+enabled = ["openai", "anthropic", "google_ai", "deepmind", "huggingface", "hackernews", "hf_papers", "hf_models"]
 
 [collect]
 window_hours = 48
+# Official announcements and new models are kept longer.
+official_window_hours = 72
+# Article pages here are never opened, even when Hacker News links to them (see meta_ai above).
+never_read_domains = ["meta.com", "facebook.com", "fb.com"]
 request_timeout_seconds = 30
 retries = 2
 # One article page matters less than a whole source, so give up on it sooner.
@@ -28,6 +32,27 @@ ai_domains = ["openai.com", "anthropic.com", "claude.com", "deepmind.google", "a
 [hf_papers]
 min_points = 15
 
+[hf_models]
+# New models trending on Hugging Face. Quantized copies, adapters, merges and fine-tunes are always skipped.
+min_likes = 100
+skip_words = ["uncensored", "abliterated"]
+
+[labels]
+# Sorting is simple work, so it uses a small, cheap model from the same company, with its own prices
+# (paid tier, 26 December 2026). An empty model means the one in .env, at the [writing] prices.
+model = "gemini-3.5-flash-lite"
+input_usd_per_million = 0.30
+output_usd_per_million = 2.50
+# The AI labels this many of the highest-scoring stories, once each.
+candidates = 100
+batch_size = 20
+extract_chars = 600
+max_output_tokens = 6000
+# All labels: release, feature, benchmark, research, industry news, opinion, personal story, complaint, tutorial.
+keep = ["release", "feature", "benchmark", "research", "industry news"]
+# A serious claim about a company or person is held back until an official source or one of these reports it.
+trusted_news = ["reuters.com", "apnews.com", "afp.com", "bbc.com", "bbc.co.uk", "bloomberg.com", "ft.com", "wsj.com", "nytimes.com", "washingtonpost.com", "theguardian.com", "economist.com", "cnbc.com", "cnn.com", "nbcnews.com", "cbsnews.com", "npr.org", "axios.com", "politico.com", "politico.eu", "semafor.com", "theinformation.com", "theverge.com", "wired.com", "techcrunch.com", "arstechnica.com", "technologyreview.com", "404media.co", "nature.com", "science.org", "thehindu.com", "indianexpress.com", "economictimes.indiatimes.com"]
+
 [merge]
 window_hours = 48
 # Share of meaningful title words two stories must have in common (0 to 1).
@@ -38,31 +63,45 @@ min_title_words = 4
 # (log(1 + points + 2 x comments) + growth + official boost) x decay
 comment_weight = 2.0
 half_life_hours = 18.0
+official_half_life_hours = 36.0
 growth_weight = 0.5
 growth_window_hours = 6.0
+# The most an edition can hold. It is never filled up: fewer good stories means a shorter list.
 max_stories = 50
 min_score = 1.0
+# A company's own site, when Hacker News links to it. Exact addresses, so forums on other subdomains don't count.
+official_domains = ["openai.com", "anthropic.com", "claude.com", "blog.google", "deepmind.google", "research.google", "developers.googleblog.com", "mistral.ai", "x.ai", "deepseek.com", "api-docs.deepseek.com", "qwen.ai", "blogs.nvidia.com", "nvidianews.nvidia.com", "blogs.microsoft.com", "microsoft.ai", "machinelearning.apple.com"]
+official_domain_boost = 5.0
+# At most this many research papers in the top 20. The rest go below it.
+papers_top = 20
+max_papers_in_top = 2
 
 # Points and comments are multiplied by this before the formula. Papers count for less:
 # their readers upvote many every day, and few of them are news to most people.
 [rank.point_scale]
 hackernews = 1.0
-hf_papers = 0.25
+hf_papers = 0.05
+hf_models = 0.5
 
 [rank.official_boost]
-openai = 4.0
-anthropic = 4.0
-google_ai = 3.5
-deepmind = 4.0
-meta_ai = 4.0
-huggingface = 2.5
+openai = 6.0
+anthropic = 6.0
+google_ai = 5.5
+deepmind = 6.0
+meta_ai = 6.0
+huggingface = 4.5
 
 [writing]
 daily_cap_usd = 1.00
 # Prices of the chosen model, in US dollars per million tokens. The cap depends on
 # these, so the real writer refuses to start while they are 0.
-input_usd_per_million = 0.0
-output_usd_per_million = 0.0
+# gemini-3.8-flash, paid tier, from ai.google.dev/gemini-api/docs/pricing on 26 December 2026.
+input_usd_per_million = 0.75
+output_usd_per_million = 3.75
+# Google doubles both on this day.
+new_prices_from = 2027-01-01
+new_input_usd_per_million = 1.50
+new_output_usd_per_million = 7.50
 max_output_tokens = 2000
 max_source_chars = 12000
 # Source text shorter than this gets a summary only.

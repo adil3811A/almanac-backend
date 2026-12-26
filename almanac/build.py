@@ -1,6 +1,6 @@
 """Builds one edition from start to finish: python -m almanac.build
 
-With --top 20 it stops after ranking and prints the list with scores.
+With --top 20 it stops before writing and prints the list, what was removed, and the cost.
 """
 import argparse
 import fcntl
@@ -14,12 +14,13 @@ from datetime import datetime, timezone
 from . import db
 from .collect import collect
 from .fetch import Fetcher
+from .label import confirm_claims, label_stories, limit_papers, removal_reason
 from .llm import LLM, make_llm
 from .merge import merge
 from .models import from_iso, to_iso
 from .rank import rank
 from .settings import Config, Settings, load_config
-from .text import article_text
+from .text import article_text, on_domain
 from .write import Budget, Draft, LLMError, SpendingCapReached, sample_story, write_story
 
 log = logging.getLogger(__name__)
@@ -36,9 +37,11 @@ def _main_text(conn: sqlite3.Connection, story: sqlite3.Row) -> str:
     return conn.execute("SELECT text FROM raw_items WHERE id = ?", (story["main_item_id"],)).fetchone()["text"]
 
 
-def _fill_text(conn: sqlite3.Connection, fetcher: Fetcher, stories: list[sqlite3.Row], config: Config) -> None:
-    """Feeds give a line or two, so read the article page itself for stories about to be written."""
-    short = [s for s in stories if len(_main_text(conn, s)) < config.writing.thin_source_chars]
+def _fill_text(conn: sqlite3.Connection, fetcher: Fetcher, stories: list[sqlite3.Row], config: Config,
+               enough: int) -> None:
+    """Feeds give a line or two and Hacker News gives nothing, so read the article page itself."""
+    short = [s for s in stories if len(_main_text(conn, s)) < enough
+             and not on_domain(s["canonical_url"], config.collect.never_read_domains)]
 
     def read(story: sqlite3.Row) -> str:
         try:
@@ -69,7 +72,8 @@ def pick_and_write(conn: sqlite3.Connection, fetcher: Fetcher, llm: LLM | None, 
     """Walk down the ranking until the edition is full. A dropped story's place goes to the next one."""
     limit = config.rank.max_stories
     budget = Budget(conn, config.writing, day)
-    _fill_text(conn, fetcher, [s for s in ranked[:limit] if not _finished(s, llm)], config)
+    _fill_text(conn, fetcher, [s for s in ranked[:limit] if not _finished(s, llm)], config,
+               config.writing.thin_source_chars)
 
     chosen: list[int] = []
     writing, failures = True, 0
@@ -82,7 +86,7 @@ def pick_and_write(conn: sqlite3.Connection, fetcher: Fetcher, llm: LLM | None, 
         if not writing:
             continue
         if position >= limit:
-            _fill_text(conn, fetcher, [story], config)
+            _fill_text(conn, fetcher, [story], config, config.writing.thin_source_chars)
         item = conn.execute("SELECT * FROM raw_items WHERE id = ?", (story["main_item_id"],)).fetchone()
         if llm is None:
             _store(conn, story["id"], sample_story(item["source"], item["title"], item["text"], config.writing), True)
@@ -106,7 +110,7 @@ def pick_and_write(conn: sqlite3.Connection, fetcher: Fetcher, llm: LLM | None, 
             continue
         _store(conn, story["id"], draft, False)
         chosen.append(story["id"])
-    return chosen
+    return limit_papers(conn, chosen, config, key=lambda story_id: story_id)[0]
 
 
 def save_edition(conn: sqlite3.Connection, day: str, story_ids: list[int], now: datetime) -> None:
@@ -118,42 +122,82 @@ def save_edition(conn: sqlite3.Connection, day: str, story_ids: list[int], now: 
                          [(day, n, story_id) for n, story_id in enumerate(story_ids, start=1)])
 
 
-def ranked_stories(conn: sqlite3.Connection, fetcher: Fetcher, config: Config, now: datetime) -> list[sqlite3.Row]:
+Removed = list[tuple[sqlite3.Row, str]]
+
+
+def ranked_stories(conn: sqlite3.Connection, fetcher: Fetcher, llm: LLM | None, config: Config, now: datetime,
+                   day: str) -> tuple[list[sqlite3.Row], Removed]:
+    """The list in order, and what was left out with the reason. Without an AI key nothing can be sorted out."""
     if collect(conn, fetcher, config, now) == 0:
-        return []  # nothing answered: keep the last edition instead of re-saving old news as fresh
+        return [], []  # nothing answered: keep the last edition instead of re-saving old news as fresh
     merge(conn, config, now)
-    return rank(conn, config, now)
+    if llm is None:
+        return limit_papers(conn, rank(conn, config, now), config)
+
+    count = config.labels.candidates
+    labels = config.labels
+    prices = (labels.input_usd_per_million, labels.output_usd_per_million) if labels.model else None
+    budget = Budget(conn, config.writing, day, prices)
+    candidates = rank(conn, config, now, minimum=0)[:count]
+    _fill_text(conn, fetcher, [s for s in candidates if s["label"] is None], config, config.labels.extract_chars)
+    label_stories(conn, llm, budget, config, candidates)
+    candidates = rank(conn, config, now, minimum=0)[:count]
+    if confirm_claims(conn, llm, budget, config, candidates):
+        candidates = rank(conn, config, now, minimum=0)[:count]
+
+    reasons = [(s, removal_reason(conn, s, config)) for s in candidates]
+    ranked, extra = limit_papers(conn, [s for s, why in reasons if why is None], config)
+    limit = f"over the limit of {config.rank.max_papers_in_top} papers in the top {config.rank.papers_top}"
+    return ranked, [(s, why) for s, why in reasons if why] + [(s, limit) for s in extra]
+
+
+def require_prices(llm: LLM | None, config: Config) -> None:
+    w = config.writing
+    prices = [w.input_usd_per_million, w.output_usd_per_million]
+    if w.new_prices_from:
+        prices += [w.new_input_usd_per_million, w.new_output_usd_per_million]
+    if config.labels.model:
+        prices += [config.labels.input_usd_per_million, config.labels.output_usd_per_million]
+    if llm and not all(prices):
+        raise ValueError("set the model's prices in ranking.toml first, or the spending cap cannot work")
 
 
 def run(conn: sqlite3.Connection, fetcher: Fetcher, llm: LLM | None, settings: Settings, config: Config,
-        now: datetime) -> int:
-    """Returns the number of stories saved. 0 means the previous edition was left alone."""
-    writing = config.writing
-    if llm and not (writing.input_usd_per_million and writing.output_usd_per_million):
-        raise ValueError("set the model's prices in ranking.toml first, or the spending cap cannot work")
+        now: datetime, sorter: LLM | None = None) -> int:
+    """Returns the number of stories saved. 0 means the previous edition was left alone.
+
+    llm writes the stories. sorter labels them; without one, llm does both.
+    """
+    require_prices(llm, config)
     day = settings.day(now)
-    ranked = ranked_stories(conn, fetcher, config, now)
+    ranked, _ = ranked_stories(conn, fetcher, sorter or llm, config, now, day)
     story_ids = pick_and_write(conn, fetcher, llm, config, ranked, day)
     if story_ids:
         save_edition(conn, day, story_ids, now)
     return len(story_ids)
 
 
-def print_top(conn: sqlite3.Connection, ranked: list[sqlite3.Row], count: int, now: datetime) -> None:
+def print_top(conn: sqlite3.Connection, ranked: list[sqlite3.Row], removed: Removed, count: int, now: datetime) -> None:
     for n, story in enumerate(ranked[:count], start=1):
         items = conn.execute(
             """SELECT r.source, r.points, r.comments FROM raw_items r
                JOIN story_items si ON si.raw_item_id = r.id WHERE si.story_id = ?""", (story["id"],)).fetchall()
         age = (now - from_iso(story["published_at"])).total_seconds() / 3600
         seen = ", ".join(f"{i['source']} {i['points']}p {i['comments']}c" if i["points"] else i["source"] for i in items)
-        print(f"{n:>2}. {story['score']:5.2f}  {story['title']}\n"
-              f"           {story['source_name']} · {age:.0f}h old · {seen}\n           {story['canonical_url']}")
-    print(f"\n{len(ranked)} stories above the minimum score.")
+        claim = " · serious claim, trusted source" if story["serious_claim"] else ""
+        print(f"{n:>2}. {story['score']:5.2f}  [{story['label'] or 'no label'}] {story['title']}\n"
+              f"           {story['source_name']} · {age:.0f}h old · {seen}{claim}\n           {story['canonical_url']}")
+    print(f"\n{len(ranked)} stories on the list.")
+    if removed:
+        print(f"\nRemoved: {len(removed)}")
+    for story, why in sorted(removed, key=lambda r: r[1]):
+        print(f"  [{why}] {story['title']} ({story['source_name']}, {story['score']:.2f}, {story['label']}): "
+              f"{story['label_reason']}")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m almanac.build", description="Build today's edition.")
-    parser.add_argument("--top", type=int, metavar="N", help="only collect and rank, then print the top N with scores")
+    parser.add_argument("--top", type=int, metavar="N", help="collect, sort and rank, then print the top N without writing any story")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", stream=sys.stderr)
     logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -171,11 +215,17 @@ def main() -> int:
             log.error("another build is still running")
             return 1
         with Fetcher(config.collect.request_timeout_seconds, config.collect.retries) as fetcher:
+            llm = make_llm(settings)
+            sorter = make_llm(settings, config.labels.model)
             if args.top:
-                ranked = ranked_stories(conn, fetcher, config, now)
-                print_top(conn, ranked, args.top, now)
+                require_prices(llm, config)
+                budget = Budget(conn, config.writing, settings.day(now))
+                before = budget.spent()
+                ranked, removed = ranked_stories(conn, fetcher, sorter, config, now, settings.day(now))
+                print_top(conn, ranked, removed, args.top, now)
+                print(f"\nAI cost: ${budget.spent() - before:.4f} this run, ${budget.spent():.4f} today.")
                 return 0 if ranked else 1
-            count = run(conn, fetcher, make_llm(settings), settings, config, now)
+            count = run(conn, fetcher, llm, settings, config, now, sorter)
     if not count:
         log.error("no edition saved; the previous one is still being served")
         return 1

@@ -53,6 +53,30 @@ journalctl --user -u almanac-build           # the log
 
 It runs while you are logged in, and catches up on a missed run at the next login.
 
+## The database and its backups
+
+One SQLite file, in WAL mode. Set `ALMANAC_DB_PATH` in `.env` to choose where it lives.
+The API and the build both read that setting, so restart the API after changing it.
+
+```
+uv run python -m almanac.backup                      # back up now
+uv run python -m almanac.backup --restore <file>     # go back to a backup
+```
+
+Backups are named by day in `backups/` next to the database, or in `ALMANAC_BACKUP_DIR`. The last 7 are kept.
+Each one is checked before older ones are removed. A restore first saves the current database as
+`before-restore-...db`; those are never removed automatically.
+
+To run it every day at 02:30:
+
+```
+cp deploy/almanac-backup.* ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now almanac-backup.timer
+```
+
+Backups on the same disk don't help if the disk itself fails, so copy them somewhere else too.
+
 ## Where it differs from the plan
 
 - **Meta is off.** Its robots.txt says automated collection needs written permission. The parser is there; add `"meta_ai"` in `ranking.toml` to turn it on.

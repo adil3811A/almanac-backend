@@ -32,7 +32,11 @@ CREATE TABLE IF NOT EXISTS stories (
     score REAL NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'new'
         CHECK (status IN ('new', 'written', 'summary_only', 'dropped')),
-    is_sample INTEGER NOT NULL DEFAULT 0
+    is_sample INTEGER NOT NULL DEFAULT 0,
+    label TEXT,  -- what kind of story it is; empty until the AI has sorted it (see label.py)
+    label_reason TEXT NOT NULL DEFAULT '',
+    serious_claim INTEGER NOT NULL DEFAULT 0,
+    claim_checked_to INTEGER NOT NULL DEFAULT 0  -- newest trusted story this claim was compared with
 );
 CREATE INDEX IF NOT EXISTS stories_published ON stories (published_at);
 
@@ -82,6 +86,15 @@ CREATE TABLE IF NOT EXISTS llm_usage (
 """
 
 
+# Columns added after the first version, for databases that already exist.
+ADDED = {
+    "label": "TEXT",
+    "label_reason": "TEXT NOT NULL DEFAULT ''",
+    "serious_claim": "INTEGER NOT NULL DEFAULT 0",
+    "claim_checked_to": "INTEGER NOT NULL DEFAULT 0",
+}
+
+
 def connect(path: Path) -> sqlite3.Connection:
     # Autocommit; anything that must be all-or-nothing uses transaction() below.
     conn = sqlite3.connect(path, isolation_level=None, timeout=15, check_same_thread=False)
@@ -95,6 +108,10 @@ def init(path: Path) -> sqlite3.Connection:
     conn = connect(path)
     conn.execute("PRAGMA journal_mode = WAL")
     conn.executescript(SCHEMA)
+    have = {row["name"] for row in conn.execute("PRAGMA table_info(stories)")}
+    for name, kind in ADDED.items():
+        if name not in have:
+            conn.execute(f"ALTER TABLE stories ADD COLUMN {name} {kind}")
     return conn
 
 

@@ -71,7 +71,7 @@ def test_ranking_order(conn, config):
     add(conn, "hf_papers", "https://huggingface.co/papers/5", "Paper with matching upvote count", 2, points=500, comments=200)
     merge(conn, config, NOW)
     order = [r["canonical_url"] for r in rank(conn, config, NOW)]
-    assert order == ["https://a.com/1", "https://huggingface.co/papers/5", "https://openai.com/3",
+    assert order == ["https://a.com/1", "https://openai.com/3", "https://huggingface.co/papers/5",
                      "https://a.com/4", "https://a.com/2"]
 
 

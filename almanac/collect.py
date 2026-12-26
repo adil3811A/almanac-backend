@@ -8,7 +8,7 @@ from . import db
 from .fetch import Fetcher
 from .models import RawItem, to_iso
 from .settings import Config
-from .sources import SOURCES
+from .sources import LONG_LIVED, SOURCES
 from .text import clean_url
 
 log = logging.getLogger(__name__)
@@ -46,8 +46,9 @@ def collect(conn: sqlite3.Connection, fetcher: Fetcher, config: Config, now: dat
     with ThreadPoolExecutor(max_workers=len(names) or 1) as pool:
         results = list(pool.map(lambda name: _ask(name, fetcher, config, now), names))
 
-    since = now - timedelta(hours=config.collect.window_hours)
     for name, (items, error) in zip(names, results):
+        since = now - timedelta(hours=config.collect.official_window_hours if name in LONG_LIVED
+                                else config.collect.window_hours)
         # The same link can be posted twice; keep the more popular post.
         fresh: dict[str, RawItem] = {}
         for item in items:

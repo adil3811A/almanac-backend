@@ -46,20 +46,27 @@ class SpendingCapReached(Exception):
 class Budget:
     """Counts every call against today's cap, including retries and unusable answers."""
 
-    def __init__(self, conn: sqlite3.Connection, config: WritingConfig, day: str):
-        self.conn, self.config, self.day = conn, config, day
+    def __init__(self, conn: sqlite3.Connection, config: WritingConfig, day: str,
+                 prices: tuple[float, float] | None = None):
+        """prices: input and output, for a model other than the writer. The cap covers both together."""
+        self.conn, self.config, self.day, self.prices = conn, config, day, prices
 
     def _cost(self, input_tokens: int, output_tokens: int) -> float:
-        return (input_tokens * self.config.input_usd_per_million
-                + output_tokens * self.config.output_usd_per_million) / 1_000_000
+        c = self.config
+        new = c.new_prices_from and self.day >= c.new_prices_from.isoformat()
+        input_price = c.new_input_usd_per_million if new else c.input_usd_per_million
+        output_price = c.new_output_usd_per_million if new else c.output_usd_per_million
+        if self.prices:
+            input_price, output_price = self.prices
+        return (input_tokens * input_price + output_tokens * output_price) / 1_000_000
 
     def spent(self) -> float:
         row = self.conn.execute("SELECT cost_usd FROM llm_usage WHERE date = ?", (self.day,)).fetchone()
         return row["cost_usd"] if row else 0.0
 
-    def require_room(self, prompt: str) -> None:
+    def require_room(self, prompt: str, max_output_tokens: int) -> None:
         """Checked before a call, using the most it could cost, so the cap is never passed."""
-        worst = self._cost(len(prompt) // 2, self.config.max_output_tokens)
+        worst = self._cost(len(prompt) // 2, max_output_tokens)
         if self.spent() + worst > self.config.daily_cap_usd:
             raise SpendingCapReached
 
@@ -108,7 +115,7 @@ def write_story(llm: LLM, budget: Budget, config: WritingConfig, source_name: st
     source = f"{source_name}\n{title}\n{text}"
     ask = prompt
     for _ in range(2):
-        budget.require_room(SYSTEM + ask)
+        budget.require_room(SYSTEM + ask, config.max_output_tokens)
         reply = llm.complete(SYSTEM, ask, config.max_output_tokens)
         budget.record(reply.input_tokens, reply.output_tokens)
         try:

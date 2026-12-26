@@ -25,11 +25,16 @@ class LLM(Protocol):
         """Send one prompt. Raise LLMError on failure."""
 
 
+def _gemini(api_key: str, model: str) -> LLM:
+    from .gemini import Gemini
+    return Gemini(api_key, model)
+
+
 # name in .env -> function(api_key, model) that returns an LLM
-PROVIDERS: dict[str, Callable[[str, str], LLM]] = {}
+PROVIDERS: dict[str, Callable[[str, str], LLM]] = {"gemini": _gemini}
 
 
-def make_llm(settings: Settings) -> LLM | None:
+def make_llm(settings: Settings, model: str = "") -> LLM | None:
     """None means there is no real writer yet, so stories are filled with marked sample text."""
     key = settings.llm_api_key.get_secret_value()
     if settings.llm_provider == "fake" or not key:
@@ -37,4 +42,4 @@ def make_llm(settings: Settings) -> LLM | None:
     if settings.llm_provider not in PROVIDERS:
         known = ", ".join(["fake", *PROVIDERS])
         raise ValueError(f"unknown ALMANAC_LLM_PROVIDER '{settings.llm_provider}' (known: {known})")
-    return PROVIDERS[settings.llm_provider](key, settings.llm_model)
+    return PROVIDERS[settings.llm_provider](key, model or settings.llm_model)

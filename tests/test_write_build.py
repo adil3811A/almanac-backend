@@ -90,6 +90,7 @@ def test_sample_edition_then_real_writer_replaces_it(conn, fetcher, settings, pr
 
 def test_cap_stops_new_writing_but_edition_is_saved(conn, fetcher, settings, priced):
     priced.writing.daily_cap_usd = 0.03
+    priced.labels.max_output_tokens = 500
     llm = FakeLLM(answer(), input_tokens=1000, output_tokens=1000)
     count = run(conn, fetcher, llm, settings, priced, NOW)
     assert 0 < count == len(llm.prompts) < 6
@@ -120,8 +121,14 @@ def test_edition_day_follows_india(settings):
 
 
 def test_real_writer_needs_prices(conn, fetcher, settings, config):
+    config.writing.input_usd_per_million = 0
     with pytest.raises(ValueError, match="prices"):
         run(conn, fetcher, FakeLLM(answer()), settings, config, NOW)
+
+
+def test_price_rise_is_used_from_its_day(conn, config):
+    cost = [Budget(conn, config.writing, day)._cost(1_000_000, 1_000_000) for day in ("2026-12-31", "2027-01-01")]
+    assert cost == [4.5, 9.0]
 
 
 def test_no_key_means_samples_and_unknown_company_is_an_error():
