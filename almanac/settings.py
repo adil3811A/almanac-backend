@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     voice_dir: Path = Path("data/voice")  # the voice's own files, 350 MB
     ranking_path: Path = Path("config/ranking.toml")
     timezone: str = "Asia/Kolkata"
+    firebase_project: str = "almanac-ai-news"
+    firebase_key_file: Path | None = None  # only the path is kept here, never the key
     llm_provider: str = "fake"
     llm_model: str = ""
     llm_api_key: SecretStr = SecretStr("")
@@ -144,6 +146,15 @@ class VoiceConfig(Section):
     say: dict[str, str]
 
 
+class AlertsConfig(Section):
+    enabled: bool
+    topic: str
+    min_score: float
+    labels: list[str] = Field(min_length=1)
+    from_hour: int = Field(ge=0, le=23)
+    until_hour: int = Field(ge=1, le=24)
+
+
 class HealthConfig(Section):
     stale_after_hours: float
     source_quiet_after_hours: float
@@ -161,6 +172,7 @@ class Config(Section):
     writing: WritingConfig
     images: ImagesConfig
     voice: VoiceConfig
+    alerts: AlertsConfig
     health: HealthConfig
 
 

@@ -139,6 +139,19 @@ editions_kept = 7
 [voice.say]
 Qwen = "Kwen"
 
+[alerts]
+# Breaking news, one a day at most (python -m almanac.alert).
+enabled = true
+# "breaking-test" reaches only phones with a test version of the app. Readers are in "breaking".
+# TEMPORARY: change it to "breaking" after two weeks of good alerts.
+topic = "breaking-test"
+# Only a story with this score or more. An official announcement starts at about 6 and loses half in 36 hours.
+min_score = 5.0
+labels = ["release", "feature", "industry news"]
+# India time. Never before the first hour, or from the second one on.
+from_hour = 8
+until_hour = 22
+
 [health]
 # The build runs once a day. This gives a late one 6 hours before it raises an alarm.
 stale_after_hours = 30

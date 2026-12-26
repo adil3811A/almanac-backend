@@ -1,0 +1,7 @@
+[Unit]
+Description=Send the Almanac breaking news alert, if there is one
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Devlopment/almanac-backend
+ExecStart=%h/Devlopment/almanac-backend/.venv/bin/python -m almanac.alert

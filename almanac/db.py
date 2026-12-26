@@ -68,6 +68,13 @@ CREATE TABLE IF NOT EXISTS edition_stories (
     UNIQUE (date, story_id)
 );
 
+-- One breaking news alert a day at most, and never twice about one story.
+CREATE TABLE IF NOT EXISTS alerts (
+    date TEXT PRIMARY KEY,
+    story_id INTEGER NOT NULL UNIQUE REFERENCES stories (id),
+    sent_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS source_runs (
     id INTEGER PRIMARY KEY,
     source TEXT NOT NULL,

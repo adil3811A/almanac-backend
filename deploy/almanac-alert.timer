@@ -1,0 +1,9 @@
+[Unit]
+Description=Send the Almanac breaking news alert once a day
+
+[Timer]
+OnCalendar=*-*-* 08:05:00 Asia/Kolkata
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -81,9 +81,48 @@ about 10 minutes. The stories can be read as soon as the build is done, and `aud
 - `[voice]` in `ranking.toml` has the voice, the speed, and words the voice gets wrong. Restart the API after a change there.
 - `uv sync` without `--extra voice` removes the voice again.
 
+## Online
+
+Readers get the stories from Firebase Hosting, at `https://almanac-ai-news.web.app`. This computer makes the edition
+and uploads finished files, so it only has to be on once a day. If it isn't, readers keep the previous edition.
+
+```
+uv run python -m almanac.publish --dry-run   # only write the files, in hosting/public/ next to the database
+uv run python -m almanac.publish             # upload them
+```
+
+It needs the Firebase tool (`firebase login`). Everything it uploads is public: the stories and MP3s of the last
+7 editions, at the same addresses as in the API. Sample text is never uploaded.
+
+The free plan has 10 GB of storage and 10 GB of downloads a month. Ten stories with audio are about 5 MB, so that is
+about 2,000 complete listens a month. Over the limit, Hosting stops until the next month.
+
+## Alerts
+
+`python -m almanac.alert` sends the biggest story of today's edition to phones through Firebase, if it is big enough.
+One a day at most, and only from 8 AM to 10 PM. The rules are under `[alerts]` in `ranking.toml`.
+
+It needs a key from the Firebase project `almanac-ai-news`. In the Firebase console open Project settings, Service accounts,
+Generate new private key. Save the file outside this folder and put its path in `.env` as `ALMANAC_FIREBASE_KEY_FILE`.
+Whoever has this file can send alerts to every reader, so never share or commit it.
+
+```
+uv run python -m almanac.alert --test        # one alert now, to test versions of the app only
+```
+
+`topic` is `breaking-test` for the first two weeks, so readers get nothing yet.
+
+To send at 08:05 every day, after the build:
+
+```
+cp deploy/almanac-alert.* ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now almanac-alert.timer
+```
+
 ## Once a day
 
-The build runs at 06:05 India time, then the audio is made.
+The build runs at 06:05 India time, then the audio is made and both are put online.
 
 The timer files in `deploy/` expect this folder at `~/Devlopment/almanac-backend`.
 

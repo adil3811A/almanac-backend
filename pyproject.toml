@@ -12,6 +12,8 @@ dependencies = [
   "pydantic-settings>=2.4",
   "protego>=0.3",
   "tzdata",
+  "google-auth>=2.40",
+  "requests>=2.32",
 ]
 
 [project.optional-dependencies]

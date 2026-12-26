@@ -80,7 +80,8 @@ The AI key goes in `.env`, which Adil fills in himself. It's never in Git, logs 
 3. **Writing:** the real AI writer, the checks and the spending cap. Needs Adil's key.
 4. **Schedule:** once a day, at 06:05 India time, by systemd timer or cron, with a log.
 5. **Audio:** Kokoro makes an MP3 for each story after the build, on the same computer. See the README.
-6. **Later:** breaking alerts through Firebase, and moving to an always-on server.
+6. **Alerts:** one a day at most through Firebase, from 8 AM to 10 PM. For the first two weeks only to test phones.
+7. **Online:** the edition is uploaded to Firebase Hosting as plain files, so no server has to run. See the README.
 
 ## Tests
 

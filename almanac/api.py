@@ -21,7 +21,8 @@ def _audio(row: sqlite3.Row, state) -> Path | None:
     return path if path and path.exists() else None
 
 
-def _fields(row: sqlite3.Row, state) -> dict:
+def story_fields(row: sqlite3.Row, state) -> dict:
+    """What the app is told about a story. Also used by publish.py."""
     audio = _audio(row, state)
     return dict(
         id=row["id"], title=row["title"], summary=row["summary"], source=row["source_name"],
@@ -68,7 +69,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         rows = conn.execute(
             """SELECT e.rank, s.* FROM edition_stories e JOIN stories s ON s.id = e.story_id
                WHERE e.date = ? ORDER BY e.rank""", (edition["date"],)).fetchall()
-        stories = [EditionStory(rank=row["rank"], **_fields(row, request.app.state)) for row in rows]
+        stories = [EditionStory(rank=row["rank"], **story_fields(row, request.app.state)) for row in rows]
 
         # built_at is left out: a new build with the same list counts as unchanged.
         content = json.dumps([edition["date"], [s.model_dump() for s in stories]])
@@ -86,7 +87,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         row = conn.execute("SELECT * FROM stories WHERE id = ? AND status IN ('written', 'summary_only')", (story_id,)).fetchone()
         if not row:
             raise HTTPException(404, "Story not found")
-        return StoryDetail(body=json.loads(row["body"]), **_fields(row, request.app.state))
+        return StoryDetail(body=json.loads(row["body"]), **story_fields(row, request.app.state))
 
     @app.get("/audio/{story_id}.mp3", response_class=FileResponse)
     def audio(story_id: int, conn: Db, request: Request):
