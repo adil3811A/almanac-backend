@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     db_path: Path = Path("data/almanac.db")
     backup_dir: Path | None = None  # empty means a "backups" folder next to the database
     backups_kept: int = Field(default=7, gt=0)
+    audio_dir: Path | None = None  # empty means an "audio" folder next to the database
+    voice_dir: Path = Path("data/voice")  # the voice's own files, 350 MB
     ranking_path: Path = Path("config/ranking.toml")
     timezone: str = "Asia/Kolkata"
     llm_provider: str = "fake"
@@ -28,6 +30,12 @@ class Settings(BaseSettings):
 
     def backup_folder(self) -> Path:
         return self.resolve(self.backup_dir or self.db_path.parent / "backups")
+
+    def audio_folder(self) -> Path:
+        return self.resolve(self.audio_dir or self.db_path.parent / "audio")
+
+    def voice_folder(self) -> Path:
+        return self.resolve(self.voice_dir)
 
     def day(self, now: datetime) -> str:
         """The edition day, in the configured time zone."""
@@ -115,7 +123,25 @@ class WritingConfig(Section):
     max_output_tokens: int
     max_source_chars: int
     thin_source_chars: int
+    min_source_chars: int
     max_copied_words: int
+    max_attempts: int = Field(gt=0)
+    check_batch_size: int = Field(gt=0)
+    check_max_output_tokens: int = Field(gt=0)
+
+
+class ImagesConfig(Section):
+    skip_domains: list[str]
+
+
+class VoiceConfig(Section):
+    enabled: bool
+    name: str
+    language: str
+    speed: float = Field(ge=0.5, le=2)
+    kbps: int = Field(ge=32, le=192)
+    editions_kept: int = Field(gt=0)
+    say: dict[str, str]
 
 
 class HealthConfig(Section):
@@ -133,6 +159,8 @@ class Config(Section):
     merge: MergeConfig
     rank: RankConfig
     writing: WritingConfig
+    images: ImagesConfig
+    voice: VoiceConfig
     health: HealthConfig
 
 

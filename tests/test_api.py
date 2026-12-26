@@ -32,7 +32,7 @@ def test_edition(client, edition):
     assert [s["rank"] for s in data["stories"]] == list(range(1, len(data["stories"]) + 1))
     assert set(data["stories"][0]) == {
         "id", "rank", "title", "summary", "source", "url", "published_at", "topic", "has_full_story",
-        "audio_url", "sample"}
+        "audio_url", "image_url", "sample"}
     assert data["stories"][0]["sample"] is True and data["stories"][0]["audio_url"] is None
 
 
@@ -78,6 +78,6 @@ def test_health(client, conn, fetcher, web, settings, config):
     health = client.get("/health").json()
     assert health["status"] == "degraded" and health["quiet_sources"] == ["openai"]
 
-    old = (now - timedelta(hours=9)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    old = (now - timedelta(hours=31)).strftime("%Y-%m-%dT%H:%M:%SZ")
     conn.execute("UPDATE editions SET built_at = ?", (old,))
     assert client.get("/health").json()["status"] == "stale"

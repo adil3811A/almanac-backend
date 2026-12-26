@@ -1,8 +1,10 @@
 [Unit]
-Description=Build the Almanac edition
+Description=Build the Almanac edition and its audio
 
 [Service]
 Type=oneshot
 WorkingDirectory=%h/Devlopment/almanac-backend
 ExecStart=%h/Devlopment/almanac-backend/.venv/bin/python -m almanac.build
-TimeoutStartSec=30min
+# Only runs if the build saved an edition.
+ExecStart=%h/Devlopment/almanac-backend/.venv/bin/python -m almanac.voice
+TimeoutStartSec=60min

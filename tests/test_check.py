@@ -50,6 +50,32 @@ def test_invented_names_are_caught(text, wrong):
     assert unknown_names(text, SOURCE) == [wrong]
 
 
+@pytest.mark.parametrize("text", [
+    "Evaluating it took a month.",
+    "Paying members get more.",
+    "Financial details were not shared.",
+    "It is out. Fiscal support comes from a nonprofit.",
+    "Funding comes from members.",
+    "Communication happens in public.",
+])
+def test_ordinary_words_may_open_a_sentence(text):
+    source = "We are fiscally sponsored and funded by members of the community. It communicates in public."
+    assert unknown_names(text, source) == []
+
+
+@pytest.mark.parametrize("text, wrong", [
+    ("Beijing backed it.", "Beijing"),
+    ("Boeing bought it.", "Boeing"),
+    ("Grammarly uses it.", "Grammarly"),
+    ("Claude won.", "Claude"),
+    ("Meta agreed.", "Meta"),
+    ("Cognition built it.", "Cognition"),
+    ("Members of Funding agreed.", "Funding"),  # not at the start
+])
+def test_names_at_the_start_are_still_caught(text, wrong):
+    assert unknown_names(text, "The clause and its metadata were funded by members.") == [wrong]
+
+
 def test_copying():
     copied = "The 26B version supports 1,000,000 tokens, and three partners, among them Hugging Face, already use it."
     assert copied_phrase(copied, SOURCE, 12)

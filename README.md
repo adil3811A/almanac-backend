@@ -30,8 +30,16 @@ Every weight and limit is in `config/ranking.toml`. Edit it and run `--top 20` a
 
 ## The AI writer
 
-Until a company is chosen, every story has the source's title, filler text and `"sample": true`.
-To add the real writer:
+Google Gemini writes and sorts the stories (`almanac/llm/gemini.py`), with the model named in `.env`.
+Without a key, every story has the source's title, filler text and `"sample": true`.
+
+Google's free tier has a daily request limit for each project and model. On 26 December 2026 Google's error message
+gave it as 20 a day for `gemini-3.6-flash`. Writing takes 1 request a story, the fact check 1 for
+up to 5 stories, and sorting 1 for every 20 new stories. A rejected story is written and checked again. When a daily limit is reached, the build stops asking and the log names the limit.
+
+`max_stories` in `ranking.toml` is 3 for testing. The goal for version 1 is 10.
+
+To use another company:
 
 1. Add a file in `almanac/llm/` with a class that has `complete()`, and list it in `PROVIDERS` in `almanac/llm/__init__.py`.
 2. Put the model's prices in `ranking.toml`. The build refuses to run without them, because the spending cap depends on them.
@@ -39,7 +47,43 @@ To add the real writer:
 
 The next build replaces the samples.
 
-## Every 3 hours
+A story whose page can't be read (some news sites don't allow it) keeps its own headline, with an empty `summary`
+and `has_full_story: false`. The AI is not asked about it, and the page is tried again on the next build.
+
+## Pictures
+
+`image_url` is the `https` address of the preview picture a story's own page offers, or null. Only the address is saved:
+the app loads the picture from the publisher's site. Pages that can't be read have none, and `[images]` in
+`ranking.toml` lists picture sites to leave out.
+
+## Audio
+
+[Kokoro](https://github.com/hexgrad/kokoro) reads the stories aloud on this computer, without internet or cost.
+Needs `ffmpeg`. Set it up once:
+
+```
+uv sync --extra voice
+uv run python -m almanac.voice --download    # the voice's files, about 350 MB, in data/voice/
+```
+
+Then, after each build:
+
+```
+uv run python -m almanac.voice
+```
+
+It makes an MP3 for each story of the newest edition that has none yet, in `audio/` next to the database or in
+`ALMANAC_AUDIO_DIR`. On Adil's laptop a one-minute story takes about 45 seconds and 1 GB of memory, so 10 stories take
+about 10 minutes. The stories can be read as soon as the build is done, and `audio_url` appears when each one can be heard.
+
+- Sample text and bare headlines get no audio.
+- A rewritten story gets new audio. Until then its `audio_url` is null.
+- `[voice]` in `ranking.toml` has the voice, the speed, and words the voice gets wrong. Restart the API after a change there.
+- `uv sync` without `--extra voice` removes the voice again.
+
+## Once a day
+
+The build runs at 06:05 India time, then the audio is made.
 
 The timer files in `deploy/` expect this folder at `~/Devlopment/almanac-backend`.
 

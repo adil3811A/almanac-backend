@@ -4,6 +4,7 @@ Strict on purpose. A false alarm costs one retry; a missed invention costs trust
 """
 import re
 import unicodedata
+from os.path import commonprefix
 
 _NUMBER = re.compile(
     r"(?<![\w.])(?:[$€£₹]\s?)?(\d+(?:[.,]\d+)*)(?:(?:\s|-)?(thousand|million|billion|trillion)\b|\s?(bn)\b|([KkMBT])\b)?")
@@ -32,6 +33,12 @@ then there these they third this those though through throughout to today togeth
 used users using we what when where whether which while who whose why will with within without work workers yet you
 your
 """.split()) | set(_NUMBER_WORDS)
+
+
+# Endings of ordinary words that names of this length almost never have, and the names that do.
+_ORDINARY_ENDING = re.compile(r"[a-z]{3,}(?:ing|ly|ial|ical)")
+_NAMES_WITH_THOSE_ENDINGS = {"boeing", "beijing", "jinping", "chongqing", "liaoning", "nanjing", "wyoming", "sterling", "browning",
+                             "grammarly", "calendly"}
 
 
 def _plain(text: str) -> str:
@@ -73,17 +80,35 @@ def unknown_numbers(text: str, source: str) -> list[str]:
     return [shown for value, shown in _numbers(_plain(text)).items() if value not in allowed]
 
 
+def _ordinary(word: str, source_words: set[str]) -> bool:
+    """Is this capitalised only because it opens a sentence? Used for no other position."""
+    word = word.lower()
+    if word in _OPENERS:
+        return True
+    if word in _NAMES_WITH_THOSE_ENDINGS:
+        return False
+    if _ORDINARY_ENDING.fullmatch(word) and len(word) >= 6:
+        return True
+    # Another form of a word the source uses in lower case: "Fiscal" for "fiscally", "Funding" for "funded".
+    for theirs in source_words:
+        same = len(commonprefix([word, theirs]))
+        if same >= 5 and same >= min(len(word), len(theirs)) - 2:
+            return True
+    return False
+
+
 def unknown_names(text: str, source: str) -> list[str]:
     text = _plain(text)
     # "AI" is what Almanac is about, even where a source spells it out.
     allowed = {_stem(w) for w in _WORD.findall(_plain(source))} | {"ai"}
+    lower_case = {w for w in _WORD.findall(_plain(source)) if w.islower()}
     unknown = []
     for m in _WORD.finditer(text):
         word = m[0]
         if not any(c.isupper() for c in word) or _stem(word) in allowed:
             continue
         starts_sentence = bool(_SENTENCE_START.search(text[:m.start()]))
-        if starts_sentence and word[1:].islower() and word.lower() in _OPENERS:
+        if starts_sentence and word[1:].islower() and _ordinary(word, lower_case):
             continue
         if word in ("I", "A") and starts_sentence:
             continue

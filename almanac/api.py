@@ -4,20 +4,32 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi.responses import FileResponse
 
 from . import db
 from .models import Edition, EditionStory, Health, SourceHealth, StoryDetail, from_iso, to_iso
 from .settings import Settings, load_config
+from .voice import audio_file
 
 
-def _fields(row: sqlite3.Row) -> dict:
+def _audio(row: sqlite3.Row, state) -> Path | None:
+    path = audio_file(state.audio_folder, row, state.config.voice)
+    return path if path and path.exists() else None
+
+
+def _fields(row: sqlite3.Row, state) -> dict:
+    audio = _audio(row, state)
     return dict(
         id=row["id"], title=row["title"], summary=row["summary"], source=row["source_name"],
         url=row["canonical_url"], published_at=row["published_at"], topic=row["topic"],
         has_full_story=row["body"] != "[]", sample=bool(row["is_sample"]),
+        image_url=row["image_url"] or None,
+        # The end changes with the text, so an app never keeps the audio of an older version.
+        audio_url=f"/audio/{row['id']}.mp3?v={audio.stem.partition('-')[2]}" if audio else None,
     )
 
 
@@ -39,13 +51,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         app.state.db_path = settings.resolve(settings.db_path)
         app.state.config = load_config(settings.resolve(settings.ranking_path))
+        app.state.audio_folder = settings.audio_folder()
         db.init(app.state.db_path).close()
         yield
 
     app = FastAPI(title="Almanac", lifespan=lifespan)
 
     @app.get("/v1/edition/today", response_model=Edition)
-    def edition_today(conn: Db, response: Response, if_none_match: Annotated[str | None, Header()] = None):
+    def edition_today(conn: Db, request: Request, response: Response, if_none_match: Annotated[str | None, Header()] = None):
         # One read transaction, so a build finishing right now can't mix two editions.
         conn.execute("BEGIN")
         # The newest edition is today's, or the latest one if today's isn't built yet.
@@ -55,7 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         rows = conn.execute(
             """SELECT e.rank, s.* FROM edition_stories e JOIN stories s ON s.id = e.story_id
                WHERE e.date = ? ORDER BY e.rank""", (edition["date"],)).fetchall()
-        stories = [EditionStory(rank=row["rank"], **_fields(row)) for row in rows]
+        stories = [EditionStory(rank=row["rank"], **_fields(row, request.app.state)) for row in rows]
 
         # built_at is left out: a new build with the same list counts as unchanged.
         content = json.dumps([edition["date"], [s.model_dump() for s in stories]])
@@ -68,12 +81,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return Edition(date=edition["date"], built_at=edition["built_at"], stories=stories)
 
     @app.get("/v1/stories/{story_id}", response_model=StoryDetail)
-    def story(story_id: int, conn: Db):
-        # Without a summary it was never published.
-        row = conn.execute("SELECT * FROM stories WHERE id = ? AND summary != ''", (story_id,)).fetchone()
+    def story(story_id: int, conn: Db, request: Request):
+        # Any other status means it was never published.
+        row = conn.execute("SELECT * FROM stories WHERE id = ? AND status IN ('written', 'summary_only')", (story_id,)).fetchone()
         if not row:
             raise HTTPException(404, "Story not found")
-        return StoryDetail(body=json.loads(row["body"]), **_fields(row))
+        return StoryDetail(body=json.loads(row["body"]), **_fields(row, request.app.state))
+
+    @app.get("/audio/{story_id}.mp3", response_class=FileResponse)
+    def audio(story_id: int, conn: Db, request: Request):
+        row = conn.execute("SELECT * FROM stories WHERE id = ? AND status IN ('written', 'summary_only')", (story_id,)).fetchone()
+        path = _audio(row, request.app.state) if row else None
+        if not path:
+            raise HTTPException(404, "No audio for this story")
+        return FileResponse(path, media_type="audio/mpeg", headers={"Cache-Control": "no-cache"})
 
     @app.get("/health", response_model=Health)
     def health(conn: Db, request: Request):

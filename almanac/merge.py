@@ -77,5 +77,6 @@ def _promote(conn: sqlite3.Connection, story_id: int, item: sqlite3.Row) -> None
         return
     conn.execute(
         """UPDATE stories SET main_item_id = ?, canonical_url = ?, source_name = ?, title = ?,
-               published_at = ?, status = 'new', is_sample = 0, label = NULL, claim_checked_to = 0 WHERE id = ?""",
+               published_at = ?, status = 'new', is_sample = 0, label = NULL, claim_checked_to = 0,
+               image_url = NULL WHERE id = ?""",
         (item["id"], item["url"], source_label(item), item["title"], item["published_at"], story_id))

@@ -154,3 +154,39 @@ def test_gemini_error_is_clear_and_hides_the_key():
     with pytest.raises(LLMError, match="bad model") as e:
         llm.complete("s", "p", 100)
     assert len(seen) == 1 and "secret-key" not in str(e.value)
+
+
+def test_gemini_waits_as_long_as_google_asks(monkeypatch):
+    slept = []
+    monkeypatch.setattr("almanac.llm.gemini.time.sleep", slept.append)
+
+    def limit(delay):
+        return httpx.Response(429, json={"error": {"message": "quota", "details": [{"retryDelay": delay}]}})
+    llm, _ = gemini(limit("34s"), httpx.Response(200, json={}))
+    llm.complete("s", "p", 100)
+    assert slept == [35]
+    llm, seen = gemini(limit("85906s"))  # a daily limit: trying again is pointless
+    with pytest.raises(LLMError, match="quota"):
+        llm.complete("s", "p", 100)
+    assert len(seen) == 1 and slept == [35]
+
+
+def quota(name, value, delay):
+    return httpx.Response(429, json={"error": {"message": "quota", "details": [
+        {"violations": [{"quotaId": name, "quotaValue": value}]}, {"retryDelay": delay}]}})
+
+
+def test_gemini_daily_limit_is_named_and_nothing_more_is_sent():
+    llm, seen = gemini(quota("GenerateRequestsPerDayPerProjectPerModel-FreeTier", "20", "3s"))
+    for _ in range(2):
+        with pytest.raises(LLMError, match="PerDayPerProjectPerModel-FreeTier = 20"):
+            llm.complete("s", "p", 100)
+    assert len(seen) == 1
+
+
+def test_gemini_per_minute_limit_is_retried_only_once(monkeypatch):
+    monkeypatch.setattr("almanac.llm.gemini.time.sleep", lambda seconds: None)
+    llm, seen = gemini(*[quota("GenerateRequestsPerMinute", "5", "3s")] * 3)
+    with pytest.raises(LLMError, match="PerMinute = 5"):
+        llm.complete("s", "p", 100)
+    assert len(seen) == 2

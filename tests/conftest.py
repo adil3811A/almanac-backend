@@ -25,7 +25,9 @@ def sample(name: str) -> bytes:
 
 @pytest.fixture
 def config():
-    return load_config(ROOT / "config/ranking.toml")
+    config = load_config(ROOT / "config/ranking.toml")
+    config.rank.max_stories = 50  # the real file may hold a smaller number for testing
+    return config
 
 
 @pytest.fixture

@@ -1,6 +1,6 @@
 """Turning HTML into plain text, and web addresses into comparable ones."""
 import re
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
 from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
@@ -39,6 +39,22 @@ def domain(url: str) -> str:
 def on_domain(url: str, domains: list[str]) -> bool:
     host = domain(url)
     return any(host == d or host.endswith("." + d) for d in domains)
+
+
+def preview_image(html: str, page_url: str, skip_domains: list[str]) -> str:
+    """The https address of the picture a page offers for link previews, or "" if there is none to use."""
+    tree = HTMLParser(html)
+    for name in ("og:image", "og:image:secure_url", "twitter:image"):
+        for node in tree.css(f'meta[property="{name}"], meta[name="{name}"]'):
+            try:
+                url = urljoin(page_url, (node.attributes.get("content") or "").strip())
+                parts = urlsplit(url)
+                if (parts.scheme == "https" and parts.hostname and not parts.username and len(url) <= 2000
+                        and not re.search(r"\s", url) and url != page_url and not on_domain(url, skip_domains)):
+                    return url
+            except ValueError:  # not a usable address
+                continue
+    return ""
 
 
 def article_text(html: str) -> str:

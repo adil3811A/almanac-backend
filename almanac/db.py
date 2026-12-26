@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS stories (
     status TEXT NOT NULL DEFAULT 'new'
         CHECK (status IN ('new', 'written', 'summary_only', 'dropped')),
     is_sample INTEGER NOT NULL DEFAULT 0,
+    image_url TEXT,  -- the page's preview picture; '' if it offers none, NULL if the page has not been read
     label TEXT,  -- what kind of story it is; empty until the AI has sorted it (see label.py)
     label_reason TEXT NOT NULL DEFAULT '',
     serious_claim INTEGER NOT NULL DEFAULT 0,
@@ -88,6 +89,7 @@ CREATE TABLE IF NOT EXISTS llm_usage (
 
 # Columns added after the first version, for databases that already exist.
 ADDED = {
+    "image_url": "TEXT",
     "label": "TEXT",
     "label_reason": "TEXT NOT NULL DEFAULT ''",
     "serious_claim": "INTEGER NOT NULL DEFAULT 0",

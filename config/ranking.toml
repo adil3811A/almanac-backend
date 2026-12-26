@@ -38,11 +38,11 @@ min_likes = 100
 skip_words = ["uncensored", "abliterated"]
 
 [labels]
-# Sorting is simple work, so it uses a small, cheap model from the same company, with its own prices
-# (paid tier, 26 December 2026). An empty model means the one in .env, at the [writing] prices.
-model = "gemini-3.5-flash-lite"
-input_usd_per_million = 0.30
-output_usd_per_million = 2.50
+# Empty means the model in .env, at the [writing] prices. A different model needs its own prices here.
+# gemini-3.5-flash-lite (0.30 and 2.50) is cheaper, but got more labels wrong.
+model = ""
+input_usd_per_million = 0.0
+output_usd_per_million = 0.0
 # The AI labels this many of the highest-scoring stories, once each.
 candidates = 100
 batch_size = 20
@@ -65,9 +65,11 @@ comment_weight = 2.0
 half_life_hours = 18.0
 official_half_life_hours = 36.0
 growth_weight = 0.5
-growth_window_hours = 6.0
+# Must be longer than the gap between builds (24 hours), or there is no earlier build to compare with.
+growth_window_hours = 25.0
 # The most an edition can hold. It is never filled up: fewer good stories means a shorter list.
-max_stories = 50
+# TEMPORARY, for testing: 3. The goal for version 1 is 10 (it was 50 before testing).
+max_stories = 3
 min_score = 1.0
 # A company's own site, when Hacker News links to it. Exact addresses, so forums on other subdomains don't count.
 official_domains = ["openai.com", "anthropic.com", "claude.com", "blog.google", "deepmind.google", "research.google", "developers.googleblog.com", "mistral.ai", "x.ai", "deepseek.com", "api-docs.deepseek.com", "qwen.ai", "blogs.nvidia.com", "nvidianews.nvidia.com", "blogs.microsoft.com", "microsoft.ai", "machinelearning.apple.com"]
@@ -95,20 +97,50 @@ huggingface = 4.5
 daily_cap_usd = 1.00
 # Prices of the chosen model, in US dollars per million tokens. The cap depends on
 # these, so the real writer refuses to start while they are 0.
-# gemini-3.8-flash, paid tier, from ai.google.dev/gemini-api/docs/pricing on 26 December 2026.
+# gemini-3.6-flash (3.8 costs the same), paid tier, from ai.google.dev/gemini-api/docs/pricing on 26 December 2026.
 input_usd_per_million = 0.75
 output_usd_per_million = 3.75
 # Google doubles both on this day.
 new_prices_from = 2027-01-01
 new_input_usd_per_million = 1.50
 new_output_usd_per_million = 7.50
-max_output_tokens = 2000
+max_output_tokens = 3000
 max_source_chars = 12000
 # Source text shorter than this gets a summary only.
 thin_source_chars = 700
+# With less than this the page could not be read. The AI is not asked: the story is only its own headline and link.
+min_source_chars = 200
 # This many words in a row shared with the source counts as copying.
 max_copied_words = 12
+# A story is checked by rules and then by a second AI call. After this many failed tries it is dropped.
+max_attempts = 3
+# One request checks up to this many stories. More saves requests, but the check may get less careful.
+check_batch_size = 5
+check_max_output_tokens = 6000
+
+[images]
+# Only the address of a page's own preview picture is saved. The picture is never downloaded or copied.
+# Pictures on these domains are left out: Hugging Face makes these cards automatically, with little more than a title.
+skip_domains = ["cdn-thumbnails.huggingface.co"]
+
+[voice]
+# Audio for each story, made on this computer after the build. Restart the API after a change here.
+enabled = true
+# Kokoro's voices: github.com/hexgrad/kokoro, VOICES.md. The first letter is the accent (a American, b British),
+# the second is f for female or m for male. Use language "en-gb" with a British voice.
+name = "af_heart"
+language = "en-us"
+speed = 1.0
+kbps = 64
+# Audio of older editions is deleted.
+editions_kept = 7
+
+# Words the voice gets wrong, and how to spell them so that it says them right.
+[voice.say]
+Qwen = "Kwen"
 
 [health]
-stale_after_hours = 7
-source_quiet_after_hours = 12
+# The build runs once a day. This gives a late one 6 hours before it raises an alarm.
+stale_after_hours = 30
+# Two daily builds plus an hour: a source may fail once, not twice in a row.
+source_quiet_after_hours = 49

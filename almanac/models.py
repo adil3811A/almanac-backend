@@ -42,6 +42,7 @@ class StoryOut(BaseModel):
     topic: Topic
     has_full_story: bool
     audio_url: str | None = None
+    image_url: str | None = None
     sample: bool
 
 
