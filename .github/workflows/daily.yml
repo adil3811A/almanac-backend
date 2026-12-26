@@ -1,0 +1,264 @@
+# Builds the edition, makes the audio, uploads it and sends the alert, without the laptop. See docs/online-run.md.
+name: Daily edition
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "build: make today's edition if it is missing. finish: only audio and upload, no Gemini"
+        type: choice
+        options: [build, finish]
+        default: build
+      use_tomorrows_requests:
+        description: "Build even after 1:30 PM India time, with the Gemini requests of tomorrow morning"
+        type: boolean
+        default: false
+      start_fresh:
+        description: "First run only, or when every saved database is lost: start with an empty one"
+        type: boolean
+        default: false
+
+  # THE TIMER IS OFF. It must stay off until Adil says yes, and until the timers on the laptop are off:
+  # both together would use up Gemini's daily requests and could send two alerts.
+  # To switch it on, remove the "# " in front of these lines and push.
+  # The second time of each pair does nothing if the first one worked. It is there because GitHub can skip a run.
+  # schedule:
+  #   - cron: "23 5 * * *"  # build
+  #     timezone: "Asia/Kolkata"
+  #   - cron: "53 6 * * *"  # build, second chance
+  #     timezone: "Asia/Kolkata"
+  #   - cron: "7 8 * * *"   # alert
+  #     timezone: "Asia/Kolkata"
+  #   - cron: "37 9 * * *"  # alert, second chance
+  #     timezone: "Asia/Kolkata"
+
+permissions:
+  contents: read
+  actions: read # to find and download the saved database
+
+# Two runs never overlap. The next one waits, and nothing in the queue is thrown away.
+concurrency:
+  group: almanac-online
+  cancel-in-progress: false
+  queue: max
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  UV_VERSION: "0.11.16"
+  # An edition with fewer written stories is not published. Raise it to 3 when max_stories is 10.
+  MIN_STORIES: "1"
+
+jobs:
+  edition:
+    if: >-
+      github.ref_name == 'master' &&
+      github.event.schedule != '7 8 * * *' && github.event.schedule != '37 9 * * *'
+    runs-on: ubuntu-24.04
+    # Also the limit on cost: 58 minutes every day of the month stay inside the free allowance.
+    timeout-minutes: 58
+    outputs:
+      state_id: ${{ steps.save.outputs.artifact-id }}
+      alert_time: ${{ steps.clock.outputs.alert_time }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - name: Install
+        timeout-minutes: 4
+        run: uv sync --locked --no-dev --extra voice
+
+      - name: Bring back the database
+        id: restore
+        timeout-minutes: 4
+        env:
+          GH_TOKEN: ${{ github.token }}
+          START_FRESH: ${{ inputs.start_fresh && '--start-fresh' || '' }}
+        run: .venv/bin/python scripts/online_state.py restore $START_FRESH
+      - name: Decide what to do
+        id: plan
+        env:
+          MODE: ${{ inputs.mode || 'build' }}
+          TOMORROW: ${{ inputs.use_tomorrows_requests && '--use-tomorrows-requests' || '' }}
+        run: .venv/bin/python scripts/online_state.py plan --mode "$MODE" --min-stories "$MIN_STORIES" $TOMORROW
+
+      - name: Build the edition
+        if: steps.plan.outputs.build == 'true'
+        timeout-minutes: 12
+        env:
+          ALMANAC_LLM_PROVIDER: gemini
+          ALMANAC_LLM_MODEL: ${{ vars.ALMANAC_LLM_MODEL }}
+          ALMANAC_LLM_API_KEY: ${{ secrets.ALMANAC_LLM_API_KEY }}
+        run: |
+          # Without a key the build would write sample text.
+          if [ -z "$ALMANAC_LLM_API_KEY" ] || [ -z "$ALMANAC_LLM_MODEL" ]; then
+            echo "::error::The secret ALMANAC_LLM_API_KEY or the variable ALMANAC_LLM_MODEL is missing"
+            exit 1
+          fi
+          .venv/bin/python -m almanac.build
+      - name: Check the edition
+        if: steps.plan.outputs.finish == 'true'
+        run: .venv/bin/python scripts/online_state.py check-edition --min-stories "$MIN_STORIES"
+
+      - name: Bring back the audio
+        if: steps.plan.outputs.finish == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/audio/*.mp3
+          key: audio-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: audio-
+      - name: Bring back the voice's files
+        id: voice-files
+        if: steps.plan.outputs.finish == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            data/voice/*.onnx
+            data/voice/*.bin
+          key: voice-${{ hashFiles('almanac/voice.py') }}
+      # Missing audio doesn't stop the upload. The last step reports it.
+      - name: Make the audio
+        id: voice
+        if: steps.plan.outputs.finish == 'true'
+        continue-on-error: true
+        timeout-minutes: 30
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg > /dev/null
+          .venv/bin/python scripts/online_state.py voice-files
+          .venv/bin/python -m almanac.voice --download
+          .venv/bin/python -m almanac.voice
+      - name: Keep the voice's files
+        if: steps.voice.outcome == 'success' && steps.voice-files.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            data/voice/*.onnx
+            data/voice/*.bin
+          key: voice-${{ hashFiles('almanac/voice.py') }}
+      - name: Keep the audio
+        if: steps.plan.outputs.finish == 'true' && hashFiles('data/audio/*.mp3') != ''
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/audio/*.mp3
+          key: audio-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Install the Firebase tool
+        if: steps.plan.outputs.finish == 'true'
+        timeout-minutes: 4
+        run: npm ci --prefix .github/firebase-tool --ignore-scripts --no-audit --no-fund
+      - name: Put the edition online
+        if: steps.plan.outputs.finish == 'true'
+        timeout-minutes: 9
+        env:
+          HOSTING_KEY: ${{ secrets.FIREBASE_HOSTING_KEY }}
+        run: |
+          if [ -z "$HOSTING_KEY" ]; then echo "::error::The secret FIREBASE_HOSTING_KEY is missing"; exit 1; fi
+          umask 077
+          key="$RUNNER_TEMP/hosting.json"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$HOSTING_KEY" > "$key"
+          unset HOSTING_KEY
+          export PATH="$PWD/.github/firebase-tool/node_modules/.bin:$PATH"
+          GOOGLE_APPLICATION_CREDENTIALS="$key" .venv/bin/python -m almanac.publish
+          .venv/bin/python scripts/online_state.py published
+
+      # Also after a failure: what was sorted and written so far is not paid for twice.
+      - name: Get the database ready for saving
+        id: pack
+        if: always() && steps.restore.outcome == 'success' && steps.plan.outputs.finish == 'true'
+        run: .venv/bin/python scripts/online_state.py pack
+      - name: Save the database
+        id: save
+        if: always() && steps.pack.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: state-${{ github.run_id }}-${{ github.run_attempt }}-edition
+          path: data/packed/
+          if-no-files-found: error
+          retention-days: 30
+      - name: See if the alert's own time has passed
+        id: clock
+        if: always()
+        run: if [ "$(TZ=Asia/Kolkata date +%H:%M)" \> "08:04" ]; then echo "alert_time=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Report missing audio
+        if: steps.voice.outcome == 'failure'
+        run: |
+          echo "::error::The edition is online, but some audio is missing. Run the workflow by hand with mode 'finish'"
+          exit 1
+
+  alert:
+    needs: edition
+    # At its own times, and after a build that GitHub started so late that those may have passed.
+    if: >-
+      !cancelled() && github.ref_name == 'master' &&
+      (needs.edition.result == 'skipped' || needs.edition.outputs.alert_time == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          save-cache: false
+      - name: Install
+        run: uv sync --locked --no-dev
+      - name: Bring back the database
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE_ID: ${{ needs.edition.outputs.state_id }}
+        run: .venv/bin/python scripts/online_state.py restore --at-least "$STATE_ID"
+      - name: Decide if an alert may go out
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_KEY: ${{ secrets.FIREBASE_MESSAGING_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" != true ]; then echo "::error::The secret FIREBASE_MESSAGING_KEY is missing"; exit 1; fi
+          .venv/bin/python scripts/online_state.py plan-alert
+
+      # Before sending. If this run dies halfway, the next one sees this and stays silent.
+      - name: Write down that today's alert is being handled
+        id: claim
+        if: steps.plan.outputs.send == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.plan.outputs.claim }}
+          path: data/online.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Send the alert, if a story is big enough
+        if: steps.plan.outputs.send == 'true'
+        timeout-minutes: 2
+        env:
+          MESSAGING_KEY: ${{ secrets.FIREBASE_MESSAGING_KEY }}
+        run: |
+          umask 077
+          key="$RUNNER_TEMP/messaging.json"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$MESSAGING_KEY" > "$key"
+          unset MESSAGING_KEY
+          ALMANAC_FIREBASE_KEY_FILE="$key" .venv/bin/python -m almanac.alert
+      - name: Get the database ready for saving
+        id: pack
+        if: always() && steps.claim.outcome == 'success'
+        run: .venv/bin/python scripts/online_state.py pack
+      - name: Save the database
+        if: always() && steps.pack.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: state-${{ github.run_id }}-${{ github.run_attempt }}-alert
+          path: data/packed/
+          if-no-files-found: error
+          retention-days: 30

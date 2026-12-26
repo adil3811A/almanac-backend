@@ -1,0 +1,1 @@
+{"name":"publish-tool","private":true,"description":"Pins the Firebase tool the daily workflow uses.","dependencies":{"firebase-tools":"15.34.1"}}
