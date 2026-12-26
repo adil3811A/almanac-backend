@@ -32,8 +32,18 @@ def test_edition(client, edition):
     assert [s["rank"] for s in data["stories"]] == list(range(1, len(data["stories"]) + 1))
     assert set(data["stories"][0]) == {
         "id", "rank", "title", "summary", "source", "url", "published_at", "topic", "has_full_story",
-        "audio_url", "image_url", "sample"}
+        "audio_url", "image_url", "tags", "sample"}
     assert data["stories"][0]["sample"] is True and data["stories"][0]["audio_url"] is None
+
+
+def test_tags(client, edition, conn):
+    first, second = conn.execute("SELECT story_id FROM edition_stories ORDER BY rank LIMIT 2").fetchall()
+    change = "UPDATE stories SET title = ?, summary = '', canonical_url = 'https://a.test', label = ?, topic = 'models' WHERE id = ?"
+    conn.execute(change, ("OpenAI ships a model", "release", first[0]))
+    conn.execute(change, ("A quiet day", "industry news", second[0]))
+    stories = client.get("/v1/edition/today").json()["stories"]
+    assert [s["tags"] for s in stories[:2]] == [["OpenAI", "New models"], []]
+    assert client.get(f"/v1/stories/{first[0]}").json()["tags"] == ["OpenAI", "New models"]
 
 
 def test_falls_back_to_the_latest_edition(client, edition, conn):

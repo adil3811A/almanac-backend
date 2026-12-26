@@ -24,6 +24,7 @@ almanac-backend/
     db.py  models.py  settings.py
     sources/               one file per source
     merge.py  rank.py  write.py  check.py
+    tags.py                which companies and topics a story is about
     llm/                   one small interface, one file per AI company, plus a fake for tests
   tests/                   with saved sample responses
 ```
@@ -64,7 +65,7 @@ A daily spending cap in config stops new writing when it's reached.
 
 ## API
 
-- `GET /v1/edition/today`: date, built_at, and stories with id, rank, title, summary, source, url, published_at, topic, has_full_story, audio_url (a path such as `/audio/12.mp3?v=...`, or null until the audio is made), image_url (the page's own preview picture, or null). Falls back to the latest edition if today's isn't built yet. Uses an ETag, so an unchanged list costs almost nothing.
+- `GET /v1/edition/today`: date, built_at, and stories with id, rank, title, summary, source, url, published_at, topic, has_full_story, audio_url (a path such as `/audio/12.mp3?v=...`, or null until the audio is made), image_url (the page's own preview picture, or null), tags (the companies and topics it is about, often an empty list). Falls back to the latest edition if today's isn't built yet. Uses an ETag, so an unchanged list costs almost nothing.
 - `GET /v1/stories/{id}`: the same fields plus the body. 404 if unknown.
 - `GET /audio/{id}.mp3`: the story read aloud.
 - `GET /health`: last good build, and any source that has gone quiet.

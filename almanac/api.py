@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse
 from . import db
 from .models import Edition, EditionStory, Health, SourceHealth, StoryDetail, from_iso, to_iso
 from .settings import Settings, load_config
+from .tags import story_tags
 from .voice import audio_file
 
 
@@ -28,7 +29,7 @@ def story_fields(row: sqlite3.Row, state) -> dict:
         id=row["id"], title=row["title"], summary=row["summary"], source=row["source_name"],
         url=row["canonical_url"], published_at=row["published_at"], topic=row["topic"],
         has_full_story=row["body"] != "[]", sample=bool(row["is_sample"]),
-        image_url=row["image_url"] or None,
+        image_url=row["image_url"] or None, tags=story_tags(row),
         # The end changes with the text, so an app never keeps the audio of an older version.
         audio_url=f"/audio/{row['id']}.mp3?v={audio.stem.partition('-')[2]}" if audio else None,
     )

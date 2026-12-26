@@ -17,7 +17,7 @@ def read(folder, address):
 
 def test_the_same_answers_as_the_api_without_samples(conn, config, settings, tmp_path):
     save_edition(conn, "2026-12-24", [add_story(conn, 9)], NOW)
-    save_edition(conn, "2026-12-25", [add_story(conn, 1, sample=1), add_story(conn, 2), add_story(conn, 3, body="[]")], NOW)
+    save_edition(conn, "2026-12-25", [add_story(conn, 1, sample=1), add_story(conn, 2, title="Claude on Android"), add_story(conn, 3, body="[]")], NOW)
     make_audio(conn, settings.audio_folder(), config.voice, lambda: lambda text: BEEP)
     site = tmp_path / "hosting"
     (site / "public").mkdir(parents=True)
@@ -34,6 +34,8 @@ def test_the_same_answers_as_the_api_without_samples(conn, config, settings, tmp
         for story_id in (2, 3, 9):
             assert plain(read(site, f"/v1/stories/{story_id}")) == plain(api.get(f"/v1/stories/{story_id}").json())
     assert [(s["id"], s["rank"]) for s in today["stories"]] == [(2, 1), (3, 2)]
+    assert [s["tags"] for s in today["stories"]] == [["Anthropic", "On your phone"], []]
+    assert read(site, "/v1/stories/2")["tags"] == ["Anthropic", "On your phone"]
     for story in today["stories"]:
         assert (site / "public" / story["audio_url"].lstrip("/")).stat().st_size > 1000
 

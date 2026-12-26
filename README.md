@@ -56,6 +56,19 @@ and `has_full_story: false`. The AI is not asked about it, and the page is tried
 the app loads the picture from the publisher's site. Pages that can't be read have none, and `[images]` in
 `ranking.toml` lists picture sites to leave out.
 
+## Tags
+
+`tags` lists the companies and topics a story is about, such as `["OpenAI", "Coding"]`, or is empty. The app's "For you"
+tab shows the stories whose tags the reader chose. The rules are in `almanac/tags.py` and cost no Gemini requests:
+
+- A company or topic counts if the headline or the first sentence of the summary names it. The rest of the text is ignored,
+  because companies are often only mentioned there.
+- A company doesn't count right after words like "than", "such as" or "built on". Its own site always counts.
+- New models, Research and Benchmarks come from the story's label and topic.
+
+Tags are worked out each time a story is served, so a new rule also applies to old stories. The names must be exactly those in
+the app's `Interests.kt`: change both together.
+
 ## Audio
 
 [Kokoro](https://github.com/hexgrad/kokoro) reads the stories aloud on this computer, without internet or cost.
@@ -166,4 +179,4 @@ Backups on the same disk don't help if the disk itself fails, so copy them somew
 - **`raw_items.url` is unique per source,** not overall. Hacker News often links to the same address as an official feed, and the story needs both.
 - **Hacker News is filtered here,** not by searching for "AI", which misses posts like "GLM-5.4 Weights Released".
 - **Sources that give only a day** count as published when first seen, or at the end of that day if seen later.
-- **Extra fields:** `sample` in the API, `is_sample` and `main_item_id` in the database.
+- **Extra fields:** `sample` and `tags` in the API, `is_sample` and `main_item_id` in the database.
