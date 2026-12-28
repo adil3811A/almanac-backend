@@ -25,7 +25,7 @@ def test_the_same_answers_as_the_api_without_samples(conn, config, settings, tmp
     assert write_site(conn, settings.audio_folder(), config, site) == ("2026-12-25", 2, 2)
 
     def plain(story):
-        return {k: v for k, v in story.items() if k not in ("rank", "audio_url")}
+        return {k: v for k, v in story.items() if k not in ("rank", "audio_url", "summary")}
 
     today = read(site, "/v1/edition/today")
     with TestClient(create_app(settings)) as api:
@@ -33,6 +33,8 @@ def test_the_same_answers_as_the_api_without_samples(conn, config, settings, tmp
         assert [plain(s) for s in today["stories"]] == [plain(s) for s in served["stories"] if not s["sample"]]
         for story_id in (2, 3, 9):
             assert plain(read(site, f"/v1/stories/{story_id}")) == plain(api.get(f"/v1/stories/{story_id}").json())
+    # Older versions of the app read the text under this name.
+    assert all(s["summary"] == s["text"] for s in [*today["stories"], read(site, "/v1/stories/9")])
     assert [(s["id"], s["rank"]) for s in today["stories"]] == [(2, 1), (3, 2)]
     assert [s["tags"] for s in today["stories"]] == [["Anthropic", "On your phone"], []]
     assert read(site, "/v1/stories/2")["tags"] == ["Anthropic", "On your phone"]

@@ -14,6 +14,8 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+from pydantic import BaseModel
+
 from . import db
 from .api import story_fields
 from .models import Edition, EditionStory, StoryOut
@@ -43,6 +45,17 @@ HOSTING = {
 
 class NothingToPublish(Exception):
     pass
+
+
+def _file(answer: BaseModel) -> str:
+    """The API's answer, plus the text under its old name.
+
+    App versions up to 1.0.2 look for "summary". Remove this once nobody uses them any more.
+    """
+    data = answer.model_dump()
+    for story in data.get("stories", [data]):
+        story["summary"] = story["text"]
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
 
 def write_site(conn: sqlite3.Connection, audio: Path, config: Config, folder: Path) -> tuple[str, int, int]:
@@ -78,9 +91,9 @@ def write_site(conn: sqlite3.Connection, audio: Path, config: Config, folder: Pa
         if row["id"] not in done:
             done.add(row["id"])
             detail = StoryOut(**fields)
-            (public / "v1/stories" / str(row["id"])).write_text(detail.model_dump_json(), encoding="utf-8")
+            (public / "v1/stories" / str(row["id"])).write_text(_file(detail), encoding="utf-8")
     whole = Edition(date=edition["date"], built_at=edition["built_at"], stories=today)
-    (public / "v1/edition/today").write_text(whole.model_dump_json(), encoding="utf-8")
+    (public / "v1/edition/today").write_text(_file(whole), encoding="utf-8")
     (folder / "firebase.json").write_text(json.dumps(HOSTING, indent=2), encoding="utf-8")
     return edition["date"], len(today), sum(1 for story in today if story.audio_url)
 
