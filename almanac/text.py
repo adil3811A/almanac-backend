@@ -1,4 +1,5 @@
 """Turning HTML into plain text, and web addresses into comparable ones."""
+import html as entities
 import re
 from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
@@ -55,6 +56,30 @@ def preview_image(html: str, page_url: str, skip_domains: list[str]) -> str:
             except ValueError:  # not a usable address
                 continue
     return ""
+
+
+def page_description(html: str) -> str:
+    """The short text a page itself offers for link previews, word for word, or "" if there is none."""
+    tree = HTMLParser(html)
+    for name in ("og:description", "description", "twitter:description"):
+        for node in tree.css(f'meta[property="{name}"], meta[name="{name}"]'):
+            # Some sites escape it twice, or leave tags in it.
+            text = strip_html(entities.unescape(node.attributes.get("content") or ""))
+            if text:
+                return text
+    return ""
+
+
+def opening(text: str, limit: int) -> str:
+    """The first whole sentences that fit in the limit, unchanged. A longer first sentence is cut at a word."""
+    text = squash(text)
+    if len(text) <= limit:
+        return text
+    ends = [m.end() for m in re.finditer(r"[.!?][\"”’)]*(?=\s+[\"“‘(]?[A-Z0-9])", text[:limit + 40]) if m.end() <= limit]
+    # A very early stop is often an abbreviation such as "Dr." and says too little.
+    if ends and ends[-1] >= limit // 4:
+        return text[:ends[-1]]
+    return text[:limit - 1].rsplit(" ", 1)[0].rstrip(" ,;:–—-") + "…"
 
 
 def article_text(html: str) -> str:

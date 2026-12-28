@@ -51,8 +51,8 @@ def test_what_the_voice_is_given(text, said):
 
 
 def test_every_part_ends_like_a_sentence(conn):
-    add_story(conn, 1, title="Is it fast?", body='["He said \\"yes.\\"", " ", "The end"]')
-    assert script(get(conn, 1), {}) == 'Is it fast?\nIt is small.\nHe said "yes."\nThe end.'
+    add_story(conn, 1, title="Is it fast?", summary='He said "yes."')
+    assert script(get(conn, 1), {}) == 'Is it fast?\nHe said "yes."'
 
 
 def test_only_real_new_stories_are_read_and_one_failure_is_not_the_end(conn, config, tmp_path):

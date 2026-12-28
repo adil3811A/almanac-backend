@@ -115,21 +115,17 @@ class RankConfig(Section):
     official_domain_boost: float
 
 
-class WritingConfig(Section):
+class TextConfig(Section):
+    max_chars: int = Field(ge=100, le=600)  # a short quotation, never the whole article
+
+
+class AIConfig(Section):
     daily_cap_usd: float = Field(ge=0)
     input_usd_per_million: float = Field(ge=0)
     output_usd_per_million: float = Field(ge=0)
     new_prices_from: date | None = None
     new_input_usd_per_million: float = Field(default=0, ge=0)
     new_output_usd_per_million: float = Field(default=0, ge=0)
-    max_output_tokens: int
-    max_source_chars: int
-    thin_source_chars: int
-    min_source_chars: int
-    max_copied_words: int
-    max_attempts: int = Field(gt=0)
-    check_batch_size: int = Field(gt=0)
-    check_max_output_tokens: int = Field(gt=0)
 
 
 class ImagesConfig(Section):
@@ -169,7 +165,8 @@ class Config(Section):
     labels: LabelsConfig
     merge: MergeConfig
     rank: RankConfig
-    writing: WritingConfig
+    text: TextConfig
+    ai: AIConfig
     images: ImagesConfig
     voice: VoiceConfig
     alerts: AlertsConfig

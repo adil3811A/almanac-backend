@@ -14,14 +14,14 @@ from almanac.llm.gemini import Gemini
 from almanac.merge import merge
 from almanac.rank import rank
 from almanac.sources import hf_models
-from almanac.write import Budget
+from almanac.budget import Budget
 
 CLAIM = {"label": "industry news", "serious_claim": True}
 
 
 @pytest.fixture
 def budget(conn, config):
-    return Budget(conn, config.writing, "2026-12-25")
+    return Budget(conn, config.ai, "2026-12-25")
 
 
 def sort(conn, llm, budget, config, now=NOW):
@@ -78,7 +78,7 @@ def test_ai_outage_keeps_stories_unlabelled(conn, budget, config):
 
 
 def test_labelling_respects_the_cap(conn, budget, config):
-    config.writing.daily_cap_usd = 0.001
+    config.ai.daily_cap_usd = 0.001
     add(conn, "openai", "https://openai.com/z", "Launch from a company")
     llm = FakeLLM()
     sort(conn, llm, budget, config)
@@ -86,6 +86,7 @@ def test_labelling_respects_the_cap(conn, budget, config):
 
 
 def test_official_posts_last_72_hours_and_others_48(conn, config):
+    config.collect.official_window_hours, config.collect.window_hours = 72, 48
     add(conn, "openai", "https://openai.com/1", "Official announcement of something", 70)
     add(conn, "openai", "https://openai.com/2", "Official but too old by now", 73)
     add(conn, "hackernews", "https://a.com/3", "Popular report from elsewhere", 50, points=5000)

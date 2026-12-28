@@ -1,13 +1,13 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
+from unittest.mock import Mock
 
 import pytest
-from conftest import NOW, answer
+from conftest import NOW
 from fastapi.testclient import TestClient
 
 from almanac.api import create_app
 from almanac.build import run, save_edition
 from almanac.collect import collect
-from almanac.llm.fake import FakeLLM
 
 
 @pytest.fixture
@@ -31,9 +31,9 @@ def test_edition(client, edition):
     assert (data["date"], data["built_at"]) == ("2026-12-25", "2026-12-25T14:00:00Z")
     assert [s["rank"] for s in data["stories"]] == list(range(1, len(data["stories"]) + 1))
     assert set(data["stories"][0]) == {
-        "id", "rank", "title", "summary", "source", "url", "published_at", "topic", "has_full_story",
+        "id", "rank", "title", "text", "source", "url", "published_at", "topic",
         "audio_url", "image_url", "tags", "sample"}
-    assert data["stories"][0]["sample"] is True and data["stories"][0]["audio_url"] is None
+    assert data["stories"][0]["sample"] is False and data["stories"][0]["audio_url"] is None
 
 
 def test_tags(client, edition, conn):
@@ -67,21 +67,18 @@ def test_etag(client, edition, conn, fetcher, settings, config):
     assert client.get("/v1/edition/today", headers=tag).status_code == 200
 
 
-def test_story(client, conn, fetcher, settings, config):
-    config.writing.input_usd_per_million = config.writing.output_usd_per_million = 0.001
-    run(conn, fetcher, FakeLLM(answer()), settings, config, NOW)
-    listed = next(s for s in client.get("/v1/edition/today").json()["stories"] if s["has_full_story"])
-    story = client.get(f"/v1/stories/{listed['id']}").json()
-    assert len(story["body"]) == 3 and story["sample"] is False
-    assert {k: v for k, v in story.items() if k != "body"} == {k: v for k, v in listed.items() if k != "rank"}
+def test_story(client, edition):
+    listed = client.get("/v1/edition/today").json()["stories"][0]
+    assert client.get(f"/v1/stories/{listed['id']}").json() == {k: v for k, v in listed.items() if k != "rank"}
 
 
 def test_unknown_story(client, edition):
     assert client.get("/v1/stories/99999").status_code == 404
 
 
-def test_health(client, conn, fetcher, web, settings, config):
-    now = datetime.now(timezone.utc).replace(microsecond=0)
+def test_health(client, conn, fetcher, web, settings, config, monkeypatch):
+    now = NOW  # the saved samples are only fresh on their own day
+    monkeypatch.setattr("almanac.api.datetime", Mock(wraps=datetime, now=lambda tz=None: now))
     web.broken.add("openai.com")
     conn.execute("INSERT INTO editions VALUES ('2026-12-25', ?)", (now.strftime("%Y-%m-%dT%H:%M:%SZ"),))
     collect(conn, fetcher, config, now)

@@ -25,8 +25,8 @@ CREATE TABLE IF NOT EXISTS stories (
     canonical_url TEXT NOT NULL,
     source_name TEXT NOT NULL,
     title TEXT NOT NULL,
-    summary TEXT NOT NULL DEFAULT '',
-    body TEXT NOT NULL DEFAULT '[]',
+    summary TEXT NOT NULL DEFAULT '',  -- the publisher's own text; "text" in the API
+    body TEXT NOT NULL DEFAULT '[]',  -- not used any more
     topic TEXT NOT NULL DEFAULT 'tools',
     published_at TEXT NOT NULL,
     score REAL NOT NULL DEFAULT 0,
@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS stories (
         CHECK (status IN ('new', 'written', 'summary_only', 'dropped')),
     is_sample INTEGER NOT NULL DEFAULT 0,
     image_url TEXT,  -- the page's preview picture; '' if it offers none, NULL if the page has not been read
+    excerpt TEXT,  -- the page's own short description; '' if it has none, NULL if the page has not been read
     label TEXT,  -- what kind of story it is; empty until the AI has sorted it (see label.py)
     label_reason TEXT NOT NULL DEFAULT '',
     serious_claim INTEGER NOT NULL DEFAULT 0,
@@ -97,6 +98,7 @@ CREATE TABLE IF NOT EXISTS llm_usage (
 # Columns added after the first version, for databases that already exist.
 ADDED = {
     "image_url": "TEXT",
+    "excerpt": "TEXT",
     "label": "TEXT",
     "label_reason": "TEXT NOT NULL DEFAULT ''",
     "serious_claim": "INTEGER NOT NULL DEFAULT 0",

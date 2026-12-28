@@ -28,27 +28,26 @@ The API has no login, so don't put it on the open internet like this.
 
 Every weight and limit is in `config/ranking.toml`. Edit it and run `--top 20` again.
 
-## The AI writer
+## What a story says
 
-Google Gemini writes and sorts the stories (`almanac/llm/gemini.py`), with the model named in `.env`.
-Without a key, every story has the source's title, filler text and `"sample": true`.
+A story is the publisher's own headline and its own short text, word for word, with a link to the original. The text is the
+description the page offers for link previews. If it has none, the first whole sentences of the page are used, up to `max_chars`
+(400) in `ranking.toml`. The whole article is never shown, because it belongs to its publisher. A page that can't be read has only its headline,
+with an empty `text`, and is tried again on the next build. Nothing is written by an AI.
 
-Google's free tier has a daily request limit for each project and model. On 26 December 2026 Google's error message
-gave it as 20 a day for `gemini-3.6-flash`. Writing takes 1 request a story, the fact check 1 for
-up to 5 stories, and sorting 1 for every 20 new stories. A rejected story is written and checked again. When a daily limit is reached, the build stops asking and the log names the limit.
+## The AI only sorts
 
-`max_stories` in `ranking.toml` is 3 for testing. The goal for version 1 is 10.
+Google Gemini (`almanac/llm/gemini.py`), with the model named in `.env`, labels the stories, so opinions and tutorials can be left out,
+and looks for serious claims that nobody else reports. Without a key nothing is sorted out.
+
+That takes 1 request for every 20 new stories, plus 1 for claims. On 26 December 2026 Google's error message gave the free tier's limit as
+20 requests a day and 5 a minute for `gemini-3.6-flash`. When the daily limit is reached, the build stops asking and the log names the limit.
 
 To use another company:
 
 1. Add a file in `almanac/llm/` with a class that has `complete()`, and list it in `PROVIDERS` in `almanac/llm/__init__.py`.
 2. Put the model's prices in `ranking.toml`. The build refuses to run without them, because the spending cap depends on them.
 3. Fill in the three `ALMANAC_LLM_` lines in `.env`.
-
-The next build replaces the samples.
-
-A story whose page can't be read (some news sites don't allow it) keeps its own headline, with an empty `summary`
-and `has_full_story: false`. The AI is not asked about it, and the page is tried again on the next build.
 
 ## Pictures
 
@@ -61,7 +60,7 @@ the app loads the picture from the publisher's site. Pages that can't be read ha
 `tags` lists the companies and topics a story is about, such as `["OpenAI", "Coding"]`, or is empty. The app's "For you"
 tab shows the stories whose tags the reader chose. The rules are in `almanac/tags.py` and cost no Gemini requests:
 
-- A company or topic counts if the headline or the first sentence of the summary names it. The rest of the text is ignored,
+- A company or topic counts if the headline or the first sentence of the text names it. The rest of the text is ignored,
   because companies are often only mentioned there.
 - A company doesn't count right after words like "than", "such as" or "built on". Its own site always counts.
 - New models, Research and Benchmarks come from the story's label and topic.

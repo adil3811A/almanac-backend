@@ -76,6 +76,7 @@ def test_ranking_order(conn, config):
 
 
 def test_minimum_score_and_window(conn, config):
+    config.collect.window_hours, config.rank.min_score = 48, 1.0
     add(conn, "hackernews", "https://a.com/1", "Too old to be shown here", 60, points=900)
     add(conn, "hackernews", "https://a.com/2", "Too quiet to be shown", 40, points=1)
     merge(conn, config, NOW)

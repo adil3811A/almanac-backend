@@ -61,8 +61,8 @@ def spoken(text: str, say: dict[str, str]) -> str:
 
 
 def script(story: sqlite3.Row, say: dict[str, str]) -> str:
-    """The whole story as it is read out. Each part ends like a sentence, so the voice pauses there."""
-    parts = [story["title"], story["summary"], *json.loads(story["body"])]
+    """The headline and text as they are read out. Each part ends like a sentence, so the voice pauses there."""
+    parts = [story["title"], story["summary"]]
     parts = [part.strip() for part in parts if part.strip()]
     return "\n".join(spoken(part if part[-1] in ".!?…\"”" else part + ".", say) for part in parts)
 

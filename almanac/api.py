@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 
 from . import db
-from .models import Edition, EditionStory, Health, SourceHealth, StoryDetail, from_iso, to_iso
+from .models import Edition, EditionStory, Health, SourceHealth, StoryOut, from_iso, to_iso
 from .settings import Settings, load_config
 from .tags import story_tags
 from .voice import audio_file
@@ -26,9 +26,9 @@ def story_fields(row: sqlite3.Row, state) -> dict:
     """What the app is told about a story. Also used by publish.py."""
     audio = _audio(row, state)
     return dict(
-        id=row["id"], title=row["title"], summary=row["summary"], source=row["source_name"],
+        id=row["id"], title=row["title"], text=row["summary"], source=row["source_name"],
         url=row["canonical_url"], published_at=row["published_at"], topic=row["topic"],
-        has_full_story=row["body"] != "[]", sample=bool(row["is_sample"]),
+        sample=bool(row["is_sample"]),
         image_url=row["image_url"] or None, tags=story_tags(row),
         # The end changes with the text, so an app never keeps the audio of an older version.
         audio_url=f"/audio/{row['id']}.mp3?v={audio.stem.partition('-')[2]}" if audio else None,
@@ -82,13 +82,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers.update(headers)
         return Edition(date=edition["date"], built_at=edition["built_at"], stories=stories)
 
-    @app.get("/v1/stories/{story_id}", response_model=StoryDetail)
+    @app.get("/v1/stories/{story_id}", response_model=StoryOut)
     def story(story_id: int, conn: Db, request: Request):
         # Any other status means it was never published.
         row = conn.execute("SELECT * FROM stories WHERE id = ? AND status IN ('written', 'summary_only')", (story_id,)).fetchone()
         if not row:
             raise HTTPException(404, "Story not found")
-        return StoryDetail(body=json.loads(row["body"]), **story_fields(row, request.app.state))
+        return StoryOut(**story_fields(row, request.app.state))
 
     @app.get("/audio/{story_id}.mp3", response_class=FileResponse)
     def audio(story_id: int, conn: Db, request: Request):

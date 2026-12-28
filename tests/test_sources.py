@@ -16,6 +16,10 @@ from almanac.sources.hackernews import is_ai_news
      "https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/", "2026-12-22"),
     ("huggingface", "Up to 4.5x faster LFM3 on laptops and phones with DFlash2 drafters",
      "https://huggingface.co/blog/LiquidAI/lfm3-dflash2", "2026-12-21"),
+    ("google_research", "Made-up google_research post 3", "https://research.google/blog/made-up-post-3", "2026-12-03"),
+    ("mistral", "Made-up mistral post 3", "https://mistral.ai/blog/made-up-post-3", "2026-12-03"),
+    ("github_ai", "Made-up github_ai post 3", "https://github.blog/blog/made-up-post-3", "2026-12-03"),
+    ("aws_ml", "Made-up aws_ml post 3", "https://aws.amazon.com/blog/made-up-post-3", "2026-12-03"),
 ])
 def test_feeds(name, title, url, day):
     items = SOURCES[name].parse(sample(f"{name}.xml"))

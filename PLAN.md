@@ -4,7 +4,7 @@ Written 25 December 2026. Covers the server only.
 
 ## Goal
 
-A server that builds a ranked daily list of real AI news once a day, writes a summary and full story for each item, and serves them to the Android app.
+A server that builds a ranked daily list of real AI news once a day, gives each item its publisher's own headline and short text, and serves them to the Android app.
 
 ## Stack
 
@@ -23,7 +23,7 @@ almanac-backend/
     build.py               runs one edition from start to finish
     db.py  models.py  settings.py
     sources/               one file per source
-    merge.py  rank.py  write.py  check.py
+    merge.py  rank.py  budget.py
     tags.py                which companies and topics a story is about
     llm/                   one small interface, one file per AI company, plus a fake for tests
   tests/                   with saved sample responses
@@ -57,16 +57,15 @@ Each source runs separately with a timeout, two retries, and respect for robots.
 2. **Merge:** same address after removing tracking parts, or very similar titles within 48 hours. The official source becomes the main one.
 3. **Rank:** `(log(1 + points + 2 x comments) + growth + official boost) x decay`, with a half-life of about 18 hours. Papers and Hacker News points are scaled separately. All numbers live in `ranking.toml`.
 4. **Pick:** up to 50 stories above a minimum score. A quiet day shows fewer.
-5. **Write:** one AI call per new story returns JSON: title, two-sentence summary, body of 3 to 5 short paragraphs, topic (models, tools, research or benchmarks). Only the source text is used, in Almanac's own words. Treat source text as data, never as instructions. A thin source gets a summary only.
-6. **Check:** every number and name must appear in the source text, and no long copied phrases. A second AI call then compares up to 5 stories with their sources. A story gets 3 tries, then it is dropped.
-7. **Save** the edition. Written stories are reused in later runs, never paid for twice.
+5. **Quote:** the publisher's own headline and short text, word for word (changed 29 December 2026; before, an AI wrote summaries).
+6. **Save** the edition. Labels are kept, so no story is sorted twice.
 
 A daily spending cap in config stops new writing when it's reached.
 
 ## API
 
-- `GET /v1/edition/today`: date, built_at, and stories with id, rank, title, summary, source, url, published_at, topic, has_full_story, audio_url (a path such as `/audio/12.mp3?v=...`, or null until the audio is made), image_url (the page's own preview picture, or null), tags (the companies and topics it is about, often an empty list). Falls back to the latest edition if today's isn't built yet. Uses an ETag, so an unchanged list costs almost nothing.
-- `GET /v1/stories/{id}`: the same fields plus the body. 404 if unknown.
+- `GET /v1/edition/today`: date, built_at, and stories with id, rank, title, text, source, url, published_at, topic, audio_url (a path such as `/audio/12.mp3?v=...`, or null until the audio is made), image_url (the page's own preview picture, or null), tags (the companies and topics it is about, often an empty list). Falls back to the latest edition if today's isn't built yet. Uses an ETag, so an unchanged list costs almost nothing.
+- `GET /v1/stories/{id}`: the same fields. 404 if unknown.
 - `GET /audio/{id}.mp3`: the story read aloud.
 - `GET /health`: last good build, and any source that has gone quiet.
 
@@ -78,7 +77,7 @@ The AI key goes in `.env`, which Adil fills in himself. It's never in Git, logs 
 
 1. **Real list:** project, database, sources, merge, rank. Done when a command prints the top 20 real stories with scores. Adil judges this list.
 2. **API:** the endpoints work with the fake writer. Done when the app could load an edition from the laptop.
-3. **Writing:** the real AI writer, the checks and the spending cap. Needs Adil's key.
+3. **Writing:** done, then removed on 29 December 2026. Stories now show the publisher's own text.
 4. **Schedule:** once a day, at 06:05 India time, by systemd timer or cron, with a log.
 5. **Audio:** Kokoro makes an MP3 for each story after the build, on the same computer. See the README.
 6. **Alerts:** one a day at most through Firebase, from 8 AM to 10 PM. For the first two weeks only to test phones.

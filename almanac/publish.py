@@ -16,7 +16,7 @@ from types import SimpleNamespace
 
 from . import db
 from .api import story_fields
-from .models import Edition, EditionStory, StoryDetail
+from .models import Edition, EditionStory, StoryOut
 from .settings import Config, Settings, load_config
 from .voice import audio_file
 
@@ -77,7 +77,7 @@ def write_site(conn: sqlite3.Connection, audio: Path, config: Config, folder: Pa
             today.append(EditionStory(rank=len(today) + 1, **fields))
         if row["id"] not in done:
             done.add(row["id"])
-            detail = StoryDetail(body=json.loads(row["body"]), **fields)
+            detail = StoryOut(**fields)
             (public / "v1/stories" / str(row["id"])).write_text(detail.model_dump_json(), encoding="utf-8")
     whole = Edition(date=edition["date"], built_at=edition["built_at"], stories=today)
     (public / "v1/edition/today").write_text(whole.model_dump_json(), encoding="utf-8")

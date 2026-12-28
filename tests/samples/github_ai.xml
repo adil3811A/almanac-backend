@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+ <channel>
+  <title>Made up for the tests</title>
+  <item>
+   <title>Made-up github_ai post 3</title>
+   <link>https://github.blog/blog/made-up-post-3</link>
+   <pubDate>Mon, 03 Dec 2026 10:00:00 GMT</pubDate>
+   <description>&lt;p&gt;An invented description for the tests, number 3.&lt;/p&gt;</description>
+  </item>
+  <item>
+   <title>Made-up github_ai post 2</title>
+   <link>https://github.blog/blog/made-up-post-2</link>
+   <pubDate>Mon, 02 Dec 2026 10:00:00 GMT</pubDate>
+   <description>&lt;p&gt;An invented description for the tests, number 2.&lt;/p&gt;</description>
+  </item>
+  <item>
+   <title>Made-up github_ai post 1</title>
+   <link>https://github.blog/blog/made-up-post-1</link>
+   <pubDate>Mon, 01 Dec 2026 10:00:00 GMT</pubDate>
+   <description>&lt;p&gt;An invented description for the tests, number 1.&lt;/p&gt;</description>
+  </item>
+ </channel>
+</rss>

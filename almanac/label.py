@@ -10,15 +10,15 @@ from typing import Literal, get_args
 from pydantic import BaseModel, ValidationError
 
 from . import db
+from .budget import Budget, SpendingCapReached
 from .llm import LLM, LLMError, Reply
 from .settings import Config
 from .sources import SOURCES
 from .text import domain, on_domain
-from .write import Budget, SpendingCapReached
 
 log = logging.getLogger(__name__)
 
-PARALLEL = 5  # batches sent to the AI at the same time
+PARALLEL = 2  # batches sent to the AI at the same time; Google's free tier allows 5 requests a minute
 
 Label = Literal["release", "feature", "benchmark", "research", "industry news",
                 "opinion", "personal story", "complaint", "tutorial"]

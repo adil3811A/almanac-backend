@@ -96,7 +96,7 @@ jobs:
           ALMANAC_LLM_MODEL: ${{ vars.ALMANAC_LLM_MODEL }}
           ALMANAC_LLM_API_KEY: ${{ secrets.ALMANAC_LLM_API_KEY }}
         run: |
-          # Without a key the build would write sample text.
+          # Without a key opinions and unconfirmed claims would not be sorted out.
           if [ -z "$ALMANAC_LLM_API_KEY" ] || [ -z "$ALMANAC_LLM_MODEL" ]; then
             echo "::error::The secret ALMANAC_LLM_API_KEY or the variable ALMANAC_LLM_MODEL is missing"
             exit 1

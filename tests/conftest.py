@@ -1,4 +1,3 @@
-import json
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -75,14 +74,3 @@ def web():
 def fetcher(web):
     with Fetcher(transport=httpx.MockTransport(web), backoff=0) as f:
         yield f
-
-
-def answer(**changes) -> str:
-    """A story that passes the checks against ARTICLE."""
-    story = {
-        "title": "New model reaches developers",
-        "summary": "A lab has put out a new model. It is meant for developers.",
-        "body": ["The model came out this week.", "It is aimed at developers.", "The lab made the release itself."],
-        "topic": "models",
-    }
-    return json.dumps(story | changes)

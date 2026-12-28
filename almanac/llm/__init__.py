@@ -35,7 +35,7 @@ PROVIDERS: dict[str, Callable[[str, str], LLM]] = {"gemini": _gemini}
 
 
 def make_llm(settings: Settings, model: str = "") -> LLM | None:
-    """None means there is no real writer yet, so stories are filled with marked sample text."""
+    """None means there is no AI, so the stories can't be sorted."""
     key = settings.llm_api_key.get_secret_value()
     if settings.llm_provider == "fake" or not key:
         return None

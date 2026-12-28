@@ -35,12 +35,11 @@ def from_iso(text: str) -> datetime:
 class StoryOut(BaseModel):
     id: int
     title: str
-    summary: str
+    text: str  # the publisher's own words; empty if the page could not be read
     source: str
     url: str
     published_at: str
     topic: Topic
-    has_full_story: bool
     audio_url: str | None = None
     image_url: str | None = None
     tags: list[str]
@@ -49,10 +48,6 @@ class StoryOut(BaseModel):
 
 class EditionStory(StoryOut):
     rank: int
-
-
-class StoryDetail(StoryOut):
-    body: list[str]
 
 
 class Edition(BaseModel):

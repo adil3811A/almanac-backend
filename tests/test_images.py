@@ -2,7 +2,7 @@ import sqlite3
 
 import httpx
 import pytest
-from conftest import ARTICLE, NOW, answer
+from conftest import ARTICLE, NOW
 from fastapi.testclient import TestClient
 
 from almanac import db
@@ -38,7 +38,6 @@ def test_preview_image(head, expected):
 @pytest.fixture
 def built(conn, web, settings, config):
     """Builds with pages that offer a picture, and returns (stories from the API, addresses that were asked for)."""
-    config.writing.input_usd_per_million = config.writing.output_usd_per_million = 1.0
     config.rank.max_stories = 5
 
     def build(llm, page, now=NOW):
@@ -57,20 +56,20 @@ def with_picture(request):
                           content=ARTICLE.replace("<body>", f"<head>{meta('https://pics.com/a.jpg')}</head><body>"))
 
 
-@pytest.mark.parametrize("llm", [None, FakeLLM(answer())])
+@pytest.mark.parametrize("llm", [None, FakeLLM()])
 def test_edition_returns_the_address_and_never_opens_the_picture(built, web, llm):
     assert {s["image_url"] for s in built(llm, with_picture)} == {"https://pics.com/a.jpg"}
     assert not any("pics.com" in call for call in web.calls)
 
 
 def test_no_picture_is_null_and_the_page_is_not_opened_again(built, web):
-    assert {s["image_url"] for s in built(FakeLLM(answer()), web)} == {None}
+    assert {s["image_url"] for s in built(FakeLLM(), web)} == {None}
     # The pages offer one now, but they were already read.
-    assert {s["image_url"] for s in built(FakeLLM(answer()), with_picture)} == {None}
+    assert {s["image_url"] for s in built(FakeLLM(), with_picture)} == {None}
 
 
 def test_blocked_page_is_null_and_tried_again_next_time(built):
-    llm = FakeLLM(answer())
+    llm = FakeLLM()
     first = built(llm, lambda request: httpx.Response(403))
     assert first and {s["image_url"] for s in first} == {None}
     assert "https://pics.com/a.jpg" in {s["image_url"] for s in built(llm, with_picture)}
