@@ -80,15 +80,20 @@ def test_a_story_the_ai_wrote_before_gets_its_own_words_back(quoted_edition, con
     assert quoted_edition()[0] == story
 
 
-@pytest.mark.parametrize("body", [ARTICLE, ""])
-def test_githubs_filler_is_not_shown(quoted_edition, body):
+def test_githubs_filler_is_not_shown(quoted_edition):
     filler = "Contribute to org/tool development by creating an account on GitHub."
-    html = f'<html><head><meta property="og:description" content="{filler}"></head><body>{body}</body></html>'
+    html = f'<html><head><meta property="og:description" content="{filler}"></head><body>{ARTICLE}</body></html>'
     stories = quoted_edition(page=httpx.Response(200, text=html, headers={"content-type": "text/html"}))
     assert stories and not any("creating an account" in s["text"] for s in stories)
 
 
-def test_blocked_pages_keep_what_the_feed_gave(quoted_edition):
-    stories = quoted_edition(page=httpx.Response(403))
-    assert any(s["text"] for s in stories)
-    assert all(s["title"] and s["url"] for s in stories)
+@pytest.mark.parametrize("page", [
+    httpx.Response(403),
+    httpx.Response(200, text="<html><body><p>Subscribe to read this.</p></body></html>", headers={"content-type": "text/html"}),
+])
+def test_a_story_without_a_whole_article_is_left_out_and_tried_again(quoted_edition, conn, page):
+    with pytest.raises(AssertionError):
+        quoted_edition(page=page)  # no edition at all: every page is like this
+    assert conn.execute("SELECT COUNT(*) FROM editions").fetchone()[0] == 0
+    conn.execute("UPDATE stories SET paragraphs = NULL")
+    assert quoted_edition()

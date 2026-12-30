@@ -10,8 +10,9 @@ enabled = ["openai", "anthropic", "google_ai", "deepmind", "huggingface", "googl
 window_hours = 72
 # Official announcements and new models are kept longer.
 official_window_hours = 72
-# Article pages here are never opened, even when Hacker News links to them (see meta_ai above).
-never_read_domains = ["meta.com", "facebook.com", "fb.com"]
+# Article pages here are never opened, even when Hacker News links to them, so their stories are never on the list.
+# Meta: see meta_ai above. The next three forbid it in their terms. If a publisher objects, add its domain here.
+never_read_domains = ["meta.com", "facebook.com", "fb.com", "theverge.com", "arstechnica.com", "technologyreview.com"]
 request_timeout_seconds = 30
 retries = 2
 # One article page matters less than a whole source, so give up on it sooner.
@@ -101,6 +102,10 @@ aws_ml = 3.0
 # A story's text is its publisher's own, word for word: whole sentences up to this length.
 # Kept short on purpose, because the article itself belongs to its publisher.
 max_chars = 400
+# The app opens the whole article itself, from its publisher. Stories whose page has less than this, or can't be
+# read, are left out: they would open as one paragraph.
+min_article_paragraphs = 3
+min_article_chars = 1000
 
 [ai]
 # The AI only sorts the stories ([labels]). It writes nothing.

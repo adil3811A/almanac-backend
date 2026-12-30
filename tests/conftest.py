@@ -14,7 +14,7 @@ SAMPLES = Path(__file__).parent / "samples"
 NOW = datetime(2026, 12, 25, 14, 0, tzinfo=timezone.utc)
 
 ARTICLE = "<html><body><article>" + "".join(
-    f"<p>Paragraph {n} says the lab released its new model to developers this week.</p>" for n in range(1, 15)
+    f"<p>Paragraph {n} says the lab released its new model to developers this week, and that anyone can try it.</p>" for n in range(1, 15)
 ) + "</article></body></html>"
 
 

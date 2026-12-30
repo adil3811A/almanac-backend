@@ -21,7 +21,7 @@ from .merge import merge
 from .models import from_iso, to_iso
 from .rank import rank
 from .settings import Config, Settings, load_config
-from .text import article_text, on_domain, opening, page_description, preview_image
+from .text import article_text, count_paragraphs, on_domain, opening, page_description, preview_image
 
 log = logging.getLogger(__name__)
 
@@ -30,6 +30,7 @@ log = logging.getLogger(__name__)
 SITE_SLOGAN = re.compile(r"https?://(www\.)?(huggingface\.co/(?!blog/)|github\.com/[^/]+/[^/]+/[^/?#])")
 NO_DESCRIPTION = re.compile(r"Contribute to \S+ development by creating an account")  # GitHub's filler
 TOPICS = {"release": "models", "research": "research", "benchmark": "benchmarks"}  # by label; the rest are "tools"
+ONLY_AN_ABSTRACT = re.compile(r"https?://(www\.)?huggingface\.co/papers/")  # the rest of the page is comments
 SHORTEST_EXCERPT = 40  # shorter descriptions are usually only the name of the site
 
 
@@ -58,7 +59,11 @@ def _read_pages(conn: sqlite3.Connection, fetcher: Fetcher, stories: list[sqlite
         for story, found in zip(allowed, pool.map(read, allowed)):
             if found:
                 texts[story["id"]], image, excerpt = found
-                conn.execute("UPDATE stories SET image_url = ?, excerpt = ? WHERE id = ?", (image, excerpt, story["id"]))
+                text = texts[story["id"]]
+                whole = len(text) >= config.text.min_article_chars and not ONLY_AN_ABSTRACT.match(story["canonical_url"])
+                paragraphs = count_paragraphs(text) if whole else 0
+                conn.execute("UPDATE stories SET image_url = ?, excerpt = ?, paragraphs = ? WHERE id = ?",
+                             (image, excerpt, paragraphs, story["id"]))
     return texts
 
 
@@ -72,12 +77,18 @@ def _fill_text(conn: sqlite3.Connection, fetcher: Fetcher, stories: list[sqlite3
 
 
 def pick(conn: sqlite3.Connection, fetcher: Fetcher, config: Config, ranked: list[sqlite3.Row]) -> list[int]:
-    """The top of the ranking, each story with its publisher's own words. No AI is asked."""
-    stories = ranked[:config.rank.max_stories]
-    unread = [s for s in stories if s["excerpt"] is None]
+    """The top of the ranking, each story with its publisher's own words. No AI is asked.
+
+    Only stories with a whole article to read, because the app opens it from the publisher's page.
+    """
+    unread = [s for s in ranked if s["paragraphs"] is None]
     for story_id, text in _read_pages(conn, fetcher, unread, config).items():
         conn.execute("UPDATE raw_items SET text = ? WHERE text = '' AND id = "
                      "(SELECT main_item_id FROM stories WHERE id = ?)", (text, story_id))
+    counts = {r["id"]: r["paragraphs"] for r in conn.execute("SELECT id, paragraphs FROM stories")}
+    readable = [s for s in ranked if (counts[s["id"]] or 0) >= config.text.min_article_paragraphs]
+    log.info("%d stories left out: no article that can be read", len(ranked) - len(readable))
+    stories = readable[:config.rank.max_stories]
     for story in stories:
         item = conn.execute("SELECT * FROM raw_items WHERE id = ?", (story["main_item_id"],)).fetchone()
         excerpt = conn.execute("SELECT excerpt FROM stories WHERE id = ?", (story["id"],)).fetchone()["excerpt"]

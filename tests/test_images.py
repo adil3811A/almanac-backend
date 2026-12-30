@@ -68,13 +68,6 @@ def test_no_picture_is_null_and_the_page_is_not_opened_again(built, web):
     assert {s["image_url"] for s in built(FakeLLM(), with_picture)} == {None}
 
 
-def test_blocked_page_is_null_and_tried_again_next_time(built):
-    llm = FakeLLM()
-    first = built(llm, lambda request: httpx.Response(403))
-    assert first and {s["image_url"] for s in first} == {None}
-    assert "https://pics.com/a.jpg" in {s["image_url"] for s in built(llm, with_picture)}
-
-
 def test_older_database_gets_the_column(tmp_path):
     path = tmp_path / "old.db"
     db.init(path).close()

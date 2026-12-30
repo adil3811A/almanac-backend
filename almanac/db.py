@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS stories (
     is_sample INTEGER NOT NULL DEFAULT 0,
     image_url TEXT,  -- the page's preview picture; '' if it offers none, NULL if the page has not been read
     excerpt TEXT,  -- the page's own short description; '' if it has none, NULL if the page has not been read
+    paragraphs INTEGER,  -- of the article on the page; 0 if there is too little to read, NULL if not read yet
     label TEXT,  -- what kind of story it is; empty until the AI has sorted it (see label.py)
     label_reason TEXT NOT NULL DEFAULT '',
     serious_claim INTEGER NOT NULL DEFAULT 0,
@@ -99,6 +100,7 @@ CREATE TABLE IF NOT EXISTS llm_usage (
 ADDED = {
     "image_url": "TEXT",
     "excerpt": "TEXT",
+    "paragraphs": "INTEGER",
     "label": "TEXT",
     "label_reason": "TEXT NOT NULL DEFAULT ''",
     "serious_claim": "INTEGER NOT NULL DEFAULT 0",

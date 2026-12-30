@@ -32,8 +32,12 @@ Every weight and limit is in `config/ranking.toml`. Edit it and run `--top 20` a
 
 A story is the publisher's own headline and its own short text, word for word, with a link to the original. The text is the
 description the page offers for link previews. If it has none, the first whole sentences of the page are used, up to `max_chars`
-(400) in `ranking.toml`. The whole article is never shown, because it belongs to its publisher. A page that can't be read has only its headline,
-with an empty `text`, and is tried again on the next build. Nothing is written by an AI.
+(400) in `ranking.toml`. The whole article is never shown, because it belongs to its publisher. Nothing is written by an AI.
+
+The app shows the whole article in its own design. The reader's phone gets it straight from the publisher when the story is opened, so no article passes
+through this server or Firebase. For that, the list has only stories with a whole article to read: at least `min_article_paragraphs` (3)
+and `min_article_chars` (1000). Pages behind a paywall, and pages that refuse us, are left out and nothing is done to get around that.
+If a publisher objects, add its domain to `never_read_domains`.
 
 ## The AI only sorts
 

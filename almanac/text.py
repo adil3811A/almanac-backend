@@ -82,6 +82,11 @@ def opening(text: str, limit: int) -> str:
     return text[:limit - 1].rsplit(" ", 1)[0].rstrip(" ,;:–—-") + "…"
 
 
+def count_paragraphs(text: str) -> int:
+    """Of article_text(). Short lines are list points and headings."""
+    return sum(len(line) > 80 for line in text.split("\n"))
+
+
 def article_text(html: str) -> str:
     """The readable part of an article page, one paragraph per line."""
     tree = HTMLParser(html)

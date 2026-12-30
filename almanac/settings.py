@@ -117,6 +117,8 @@ class RankConfig(Section):
 
 class TextConfig(Section):
     max_chars: int = Field(ge=100, le=600)  # a short quotation, never the whole article
+    min_article_paragraphs: int = Field(ge=0)
+    min_article_chars: int = Field(ge=0)
 
 
 class AIConfig(Section):
